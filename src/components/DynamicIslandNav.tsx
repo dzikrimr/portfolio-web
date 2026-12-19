@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState, useCallback } from 'react';
+import { usePathname, useRouter } from 'next/navigation';
 import { AnimatePresence, motion } from 'motion/react';
 import {
   Play,
@@ -112,6 +113,8 @@ export const DynamicIslandNav = ({
   musicShuffle = false,
   musicVolume = 70,
 }: DynamicIslandNavProps) => {
+  const pathname = usePathname();
+  const router = useRouter();
   const [mode, setMode] = useState<IslandMode>('compact');
   const [activeSection, setActiveSection] = useState<string>('hero');
   const [isDark, setIsDark] = useState<boolean>(false);
@@ -404,6 +407,10 @@ export const DynamicIslandNav = ({
 
   const scrollToSection = (id: string) => {
     setMode('compact');
+    if (pathname !== '/') {
+      router.push(id === 'hero' ? '/' : `/#${id}`);
+      return;
+    }
     const el = document.getElementById(id);
     if (el) {
       el.scrollIntoView({ behavior: 'smooth', block: 'start' });

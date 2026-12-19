@@ -1,6 +1,8 @@
 import type { Metadata, Viewport } from "next";
 import { Shippori_Mincho } from "next/font/google";
 import { AnalyticsTracker } from "@/components/AnalyticsTracker";
+import { DynamicIslandNav } from "@/components/DynamicIslandNav";
+import { getSiteSettings } from "@/app/actions";
 import "./globals.css";
 
 const fontDisplay = Shippori_Mincho({
@@ -35,11 +37,16 @@ const themeInitScript = `
 })();
 `;
 
-export default function RootLayout({
+export default async function RootLayout({
   children,
 }: Readonly<{
   children: React.ReactNode;
 }>) {
+  const settings = await getSiteSettings();
+  const brandName = settings
+    ? `${settings.firstName} ${settings.lastName}`.trim() || "Dzikri Murtadlo"
+    : "Dzikri Murtadlo";
+
   return (
     <html lang="en" suppressHydrationWarning className={fontDisplay.variable}>
       <head>
@@ -47,6 +54,13 @@ export default function RootLayout({
       </head>
       <body className="antialiased selection:bg-[var(--ink-primary)] selection:text-[var(--surface-canvas)]">
         <AnalyticsTracker />
+        <DynamicIslandNav
+          brandName={brandName}
+          musicPlaylistId={settings?.musicPlaylistId ?? ""}
+          musicFallbackVideoId={settings?.musicFallbackVideoId ?? ""}
+          musicShuffle={settings?.musicShuffle ?? false}
+          musicVolume={settings?.musicVolume ?? 70}
+        />
         {children}
       </body>
     </html>

@@ -4,7 +4,6 @@ import { useEffect } from 'react';
 import AOS from 'aos';
 import 'aos/dist/aos.css';
 import { IntroAnimation } from '@/components/IntroAnimation';
-import { DynamicIslandNav } from '@/components/DynamicIslandNav';
 import { HeroSection } from '@/components/sections/HeroSection';
 import { AboutSection } from '@/components/sections/AboutSection';
 import { TechStackSection } from '@/components/sections/TechStackSection';
@@ -63,14 +62,6 @@ export const HomeClient = ({
       <IntroAnimation portraitUrl={settings.portraitImage} fullName={brandName} />
 
       <div className="min-h-screen bg-[var(--surface-canvas)] text-[var(--ink-primary)] transition-colors duration-300">
-        <DynamicIslandNav
-          brandName={brandName}
-          musicPlaylistId={settings.musicPlaylistId}
-          musicFallbackVideoId={settings.musicFallbackVideoId}
-          musicShuffle={settings.musicShuffle}
-          musicVolume={settings.musicVolume}
-        />
-
         <main>
           <HeroSection settings={settings} />
           <AboutSection skills={aboutSkills} />
