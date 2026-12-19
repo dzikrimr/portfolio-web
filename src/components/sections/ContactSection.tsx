@@ -288,7 +288,7 @@ export const ContactSection = ({ settings }: ContactSectionProps) => {
           {/* Outer Super-Rounded iPhone Frame */}
           <div className="rounded-[48px] sm:rounded-[62px] lg:rounded-[70px] p-3 sm:p-4 bg-[var(--iphone-bezel)] shadow-[0_32px_90px_rgba(0,0,0,0.28)] border border-white/10">
             {/* Inner Screen — Authentic iPhone Wake-Up Sequence */}
-            <div className="relative rounded-[38px] sm:rounded-[50px] lg:rounded-[56px] bg-[var(--iphone-screen)] text-[var(--ink-primary)] overflow-hidden px-4 pb-4 pt-[52px] sm:px-10 sm:pb-10 sm:pt-16 lg:pl-16 lg:pr-10 lg:py-10 lg:min-h-[440px] flex items-center">
+            <div className="relative rounded-[38px] sm:rounded-[50px] lg:rounded-[56px] bg-[var(--iphone-screen)] text-[var(--ink-primary)] overflow-hidden px-4 pb-6 pt-[58px] sm:px-10 sm:pb-10 sm:pt-16 lg:pl-16 lg:pr-10 lg:py-10 lg:min-h-[440px] flex items-center">
               {/* Screen-Off OLED Black Veil that smoothly powers on when scrolling into #contact */}
               <motion.div
                 aria-hidden="true"
@@ -345,7 +345,7 @@ export const ContactSection = ({ settings }: ContactSectionProps) => {
                 className="w-full grid grid-cols-1 lg:grid-cols-12 gap-4 sm:gap-8 lg:gap-10 items-center"
               >
                 {/* Left Column: Say hello. + Email + 3 Social Circles */}
-                <div className="lg:col-span-5 flex flex-col items-start justify-between gap-2.5 sm:gap-6">
+                <div className="lg:col-span-5 flex flex-col items-center text-center lg:items-start lg:text-left justify-between gap-2.5 sm:gap-6">
                   <div>
                     <h2 className="font-display text-[34px] sm:text-[56px] leading-[1.05] text-[var(--ink-primary)]">
                       Say hello.
@@ -362,7 +362,7 @@ export const ContactSection = ({ settings }: ContactSectionProps) => {
                     {displayEmail}
                   </a>
 
-                  <div className="flex items-center gap-2.5 sm:gap-3 sm:pt-1">
+                  <div className="flex items-center justify-center lg:justify-start gap-2.5 sm:gap-3 sm:pt-1">
                     {settings.githubUrl && settings.githubUrl !== '#' && (
                       <a
                         href={settings.githubUrl}
@@ -396,7 +396,7 @@ export const ContactSection = ({ settings }: ContactSectionProps) => {
                 </div>
 
                 {/* Right Column: Monochrome WhatsApp Chatroom */}
-                <div className="lg:col-span-7 rounded-[28px] bg-[var(--surface-canvas)] border border-[var(--border-subtle)] overflow-hidden flex flex-col h-[286px] sm:h-[390px]">
+                <div className="lg:col-span-7 rounded-[28px] bg-[var(--surface-canvas)] border border-[var(--border-subtle)] overflow-hidden flex flex-col h-[340px] sm:h-[390px]">
                   {/* Chat Header with Template User Avatar */}
                   <div className="px-5 py-3.5 bg-[var(--surface-card)] border-b border-[var(--border-subtle)] flex items-center justify-between gap-3">
                     <div className="flex items-center gap-3 min-w-0">
@@ -490,7 +490,7 @@ export const ContactSection = ({ settings }: ContactSectionProps) => {
                   <form
                     onSubmit={handleSubmit}
                     noValidate
-                    className="p-3 bg-[var(--surface-card)] border-t border-[var(--border-subtle)] flex items-center gap-2.5"
+                    className="p-2.5 sm:p-3 bg-[var(--surface-card)] border-t border-[var(--border-subtle)] flex items-center gap-2 sm:gap-2.5"
                   >
                     <input
                       type="text"
@@ -499,13 +499,13 @@ export const ContactSection = ({ settings }: ContactSectionProps) => {
                       onChange={(e) => setInputValue(e.target.value)}
                       disabled={isTyping || step === 'sending' || step === 'done'}
                       placeholder={isTyping ? 'Mengetik balasan...' : placeholder}
-                      className="flex-1 h-11 px-4 rounded-full bg-[var(--surface-canvas)] border border-[var(--border-subtle)] text-[14px] text-[var(--ink-primary)] placeholder:text-[var(--ink-muted)] focus:outline-none focus:border-[var(--ink-primary)] transition-colors disabled:opacity-60"
+                      className="flex-1 min-w-0 w-full h-10 sm:h-11 px-3.5 sm:px-4 rounded-full bg-[var(--surface-canvas)] border border-[var(--border-subtle)] text-[14px] text-[var(--ink-primary)] placeholder:text-[var(--ink-muted)] focus:outline-none focus:border-[var(--ink-primary)] transition-colors disabled:opacity-60"
                     />
                     <button
                       type="submit"
                       disabled={!inputValue.trim() || isTyping || step === 'sending' || step === 'done'}
                       aria-label="Send message"
-                      className="w-11 h-11 rounded-full shrink-0 bg-[var(--surface-inverted)] text-[var(--ink-inverted)] flex items-center justify-center hover:opacity-88 transition-opacity disabled:opacity-40 cursor-pointer"
+                      className="w-10 h-10 sm:w-11 sm:h-11 rounded-full shrink-0 bg-[var(--surface-inverted)] text-[var(--ink-inverted)] flex items-center justify-center hover:opacity-88 transition-opacity disabled:opacity-40 cursor-pointer"
                     >
                       <Send className="w-4 h-4" />
                     </button>
