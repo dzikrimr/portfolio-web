@@ -35,6 +35,11 @@ export default async function Page() {
     githubUrl: 'https://github.com/dzikrimr',
     linkedinUrl: 'https://linkedin.com/in/dzikrimr',
     emailUrl: 'dzikrimr@gmail.com',
+    musicPlaylistUrl: '',
+    musicPlaylistId: '',
+    musicFallbackVideoId: '',
+    musicShuffle: false,
+    musicVolume: 70,
     updatedAt: null,
   };
 

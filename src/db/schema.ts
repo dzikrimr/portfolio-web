@@ -47,6 +47,11 @@ export const siteSettings = pgTable('site_settings', {
   githubUrl: text('github_url').notNull().default('#'),
   linkedinUrl: text('linkedin_url').notNull().default('#'),
   emailUrl: text('email_url').notNull().default(''),
+  musicPlaylistUrl: text('music_playlist_url').notNull().default(''),
+  musicPlaylistId: text('music_playlist_id').notNull().default(''),
+  musicFallbackVideoId: text('music_fallback_video_id').notNull().default(''),
+  musicShuffle: boolean('music_shuffle').notNull().default(false),
+  musicVolume: integer('music_volume').notNull().default(70),
   updatedAt: timestamp('updated_at').defaultNow(),
 });
 

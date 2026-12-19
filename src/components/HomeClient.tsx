@@ -63,7 +63,13 @@ export const HomeClient = ({
       <IntroAnimation portraitUrl={settings.portraitImage} fullName={brandName} />
 
       <div className="min-h-screen bg-[var(--surface-canvas)] text-[var(--ink-primary)] transition-colors duration-300">
-        <DynamicIslandNav brandName={brandName} />
+        <DynamicIslandNav
+          brandName={brandName}
+          musicPlaylistId={settings.musicPlaylistId}
+          musicFallbackVideoId={settings.musicFallbackVideoId}
+          musicShuffle={settings.musicShuffle}
+          musicVolume={settings.musicVolume}
+        />
 
         <main>
           <HeroSection settings={settings} />

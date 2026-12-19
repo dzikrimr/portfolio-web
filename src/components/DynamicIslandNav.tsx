@@ -14,8 +14,6 @@ import {
   Loader2,
 } from 'lucide-react';
 import {
-  YOUTUBE_PLAYLIST_ID,
-  YOUTUBE_FALLBACK_VIDEO_ID,
   getYouTubeThumbnail,
   cleanArtistName,
 } from '@/lib/music-playlist';
@@ -64,6 +62,8 @@ interface YTPlayerInstance {
   nextVideo: () => void;
   previousVideo: () => void;
   setLoop: (loopPlaylists: boolean) => void;
+  setShuffle?: (shufflePlaylist: boolean) => void;
+  setVolume?: (volume: number) => void;
   seekTo: (seconds: number, allowSeekAhead: boolean) => void;
   getCurrentTime: () => number;
   getDuration: () => number;
@@ -99,16 +99,26 @@ interface NowPlayingMeta {
 
 interface DynamicIslandNavProps {
   brandName: string;
+  musicPlaylistId?: string;
+  musicFallbackVideoId?: string;
+  musicShuffle?: boolean;
+  musicVolume?: number;
 }
 
-export const DynamicIslandNav = ({ brandName }: DynamicIslandNavProps) => {
+export const DynamicIslandNav = ({
+  brandName,
+  musicPlaylistId = '',
+  musicFallbackVideoId = '',
+  musicShuffle = false,
+  musicVolume = 70,
+}: DynamicIslandNavProps) => {
   const [mode, setMode] = useState<IslandMode>('compact');
   const [activeSection, setActiveSection] = useState<string>('hero');
   const [isDark, setIsDark] = useState<boolean>(false);
 
-  // YouTube Playlist Player state
+  // YouTube Playlist Player state (driven from DB site_settings)
   const [trackMeta, setTrackMeta] = useState<NowPlayingMeta>({
-    videoId: YOUTUBE_FALLBACK_VIDEO_ID,
+    videoId: musicFallbackVideoId,
     title: 'YouTube Playlist',
     artist: 'Press play to listen',
   });
@@ -191,9 +201,10 @@ export const DynamicIslandNav = ({ brandName }: DynamicIslandNavProps) => {
     }
   };
 
-  // Load YouTube IFrame API & mount native Playlist Player
+  // Load YouTube IFrame API & mount native Playlist Player from DB config
   useEffect(() => {
-    if (!YOUTUBE_PLAYLIST_ID) return;
+    const playlistId = musicPlaylistId.trim();
+    if (!playlistId) return;
     let destroyed = false;
 
     const initPlayer = () => {
@@ -206,7 +217,7 @@ export const DynamicIslandNav = ({ brandName }: DynamicIslandNavProps) => {
         width: '1',
         playerVars: {
           listType: 'playlist',
-          list: YOUTUBE_PLAYLIST_ID,
+          list: playlistId,
           autoplay: 0,
           controls: 0,
           disablekb: 1,
@@ -220,6 +231,10 @@ export const DynamicIslandNav = ({ brandName }: DynamicIslandNavProps) => {
             if (destroyed) return;
             setPlayerReady(true);
             ev.target.setLoop(true);
+            ev.target.setVolume?.(Math.min(100, Math.max(0, musicVolume)));
+            if (musicShuffle) {
+              ev.target.setShuffle?.(true);
+            }
             syncMetadata(ev.target);
             if (pendingPlayRef.current) {
               pendingPlayRef.current = false;
@@ -280,7 +295,7 @@ export const DynamicIslandNav = ({ brandName }: DynamicIslandNavProps) => {
       ytPlayerRef.current?.destroy();
       ytPlayerRef.current = null;
     };
-  }, [syncMetadata]);
+  }, [musicPlaylistId, musicShuffle, musicVolume, syncMetadata]);
 
   // Poll playback progress & live metadata while playing
   useEffect(() => {
