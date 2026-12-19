@@ -38,7 +38,7 @@ function createMedalFaceTexture(info: MedalInfo, isDarkTheme: boolean): THREE.Ca
   const useDarkMedal = info.isWinner ? !isDarkTheme : isDarkTheme;
   const bg = useDarkMedal ? '#0D0D10' : '#F4F4F0';
   const fg = useDarkMedal ? '#F7F7F4' : '#0A0A0B';
-  const muted = useDarkMedal ? 'rgba(247,247,244,0.72)' : 'rgba(10,10,11,0.58)';
+  const muted = useDarkMedal ? 'rgba(247,247,244,0.88)' : 'rgba(10,10,11,0.78)';
   const ring = useDarkMedal ? 'rgba(255,255,255,0.2)' : 'rgba(10,10,11,0.16)';
 
   const grad = ctx.createRadialGradient(
@@ -70,16 +70,16 @@ function createMedalFaceTexture(info: MedalInfo, isDarkTheme: boolean): THREE.Ca
   ctx.strokeStyle = ring;
   ctx.lineWidth = 6;
   ctx.beginPath();
-  ctx.arc(size / 2, size / 2, size * 0.41, 0, Math.PI * 2);
+  ctx.arc(size / 2, size / 2, size * 0.43, 0, Math.PI * 2);
   ctx.stroke();
 
   ctx.fillStyle = fg;
   ctx.textBaseline = 'alphabetic';
 
   if (info.isWinner) {
-    ctx.font = '700 176px "Shippori Mincho", Georgia, serif';
+    ctx.font = '700 200px "Shippori Mincho", Georgia, serif';
     const numMetrics = ctx.measureText(info.num);
-    ctx.font = '700 58px "Helvetica Neue", Helvetica, Arial, sans-serif';
+    ctx.font = '700 72px "Helvetica Neue", Helvetica, Arial, sans-serif';
     const sufMetrics = ctx.measureText(info.suffix);
 
     const totalW = numMetrics.width + sufMetrics.width + 6;
@@ -87,21 +87,21 @@ function createMedalFaceTexture(info: MedalInfo, isDarkTheme: boolean): THREE.Ca
     const baselineY = size * 0.56;
 
     ctx.textAlign = 'left';
-    ctx.font = '700 176px "Shippori Mincho", Georgia, serif';
+    ctx.font = '700 200px "Shippori Mincho", Georgia, serif';
     ctx.fillText(info.num, startX, baselineY);
 
-    ctx.font = '700 58px "Helvetica Neue", Helvetica, Arial, sans-serif';
+    ctx.font = '700 72px "Helvetica Neue", Helvetica, Arial, sans-serif';
     ctx.fillText(info.suffix, startX + numMetrics.width + 6, baselineY);
 
     ctx.textAlign = 'center';
     ctx.fillStyle = muted;
-    ctx.font = '700 38px "Helvetica Neue", Helvetica, Arial, sans-serif';
-    ctx.fillText(info.label, size / 2, size * 0.72);
+    ctx.font = '800 56px "Helvetica Neue", Helvetica, Arial, sans-serif';
+    ctx.fillText(info.label, size / 2, size * 0.74);
   } else {
     const cx = size / 2;
-    const cy = size * 0.44;
-    const outerR = 76;
-    const innerR = 33;
+    const cy = size * 0.41;
+    const outerR = 82;
+    const innerR = 36;
     ctx.beginPath();
     for (let i = 0; i < 10; i++) {
       const r = i % 2 === 0 ? outerR : innerR;
@@ -116,8 +116,8 @@ function createMedalFaceTexture(info: MedalInfo, isDarkTheme: boolean): THREE.Ca
 
     ctx.textAlign = 'center';
     ctx.fillStyle = muted;
-    ctx.font = '700 36px "Helvetica Neue", Helvetica, Arial, sans-serif';
-    ctx.fillText(info.label, size / 2, size * 0.72);
+    ctx.font = '800 54px "Helvetica Neue", Helvetica, Arial, sans-serif';
+    ctx.fillText(info.label, size / 2, size * 0.74);
   }
 
   const texture = new THREE.CanvasTexture(canvas);
