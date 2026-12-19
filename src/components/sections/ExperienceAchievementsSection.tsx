@@ -398,7 +398,7 @@ export const ExperienceAchievementsSection = ({
             transition={DRAWER_TRANSITION}
             data-lenis-prevent
             onClick={(e) => e.stopPropagation()}
-            className="fixed top-3 right-3 bottom-3 sm:top-6 sm:right-6 sm:bottom-6 z-[85] w-[calc(100vw-24px)] sm:w-[540px] overflow-y-auto rounded-[34px] bg-[var(--surface-card)] text-[var(--ink-primary)] border border-[var(--border-subtle)] shadow-[0_32px_90px_rgba(0,0,0,0.4)] p-6 sm:p-8 flex flex-col justify-between gap-6"
+            className="fixed top-[76px] right-3 bottom-3 sm:top-6 sm:right-6 sm:bottom-6 z-[85] w-[calc(100vw-24px)] sm:w-[540px] overflow-y-auto rounded-[30px] sm:rounded-[34px] bg-[var(--surface-card)] text-[var(--ink-primary)] border border-[var(--border-subtle)] shadow-[0_32px_90px_rgba(0,0,0,0.4)] p-5 sm:p-8 flex flex-col justify-between gap-6"
           >
             <div className="flex flex-col gap-5">
               <div className="flex items-start justify-between gap-4">
@@ -512,7 +512,7 @@ export const ExperienceAchievementsSection = ({
             transition={DRAWER_TRANSITION}
             data-lenis-prevent
             onClick={(e) => e.stopPropagation()}
-            className="fixed top-3 left-3 bottom-3 sm:top-6 sm:left-6 sm:bottom-6 z-[85] w-[calc(100vw-24px)] sm:w-[540px] overflow-y-auto rounded-[34px] bg-[var(--surface-card)] text-[var(--ink-primary)] border border-[var(--border-subtle)] shadow-[0_32px_90px_rgba(0,0,0,0.4)] p-6 sm:p-8 flex flex-col justify-between gap-6"
+            className="fixed top-[76px] left-3 bottom-3 sm:top-6 sm:left-6 sm:bottom-6 z-[85] w-[calc(100vw-24px)] sm:w-[540px] overflow-y-auto rounded-[30px] sm:rounded-[34px] bg-[var(--surface-card)] text-[var(--ink-primary)] border border-[var(--border-subtle)] shadow-[0_32px_90px_rgba(0,0,0,0.4)] p-5 sm:p-8 flex flex-col justify-between gap-6"
           >
             <div className="flex flex-col gap-5">
               <div className="flex items-start justify-between gap-4">

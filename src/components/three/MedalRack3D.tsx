@@ -242,20 +242,44 @@ const Medal3DItem = ({
     };
   }, [faceTexture, ribbonLeftTex, ribbonRightTex]);
 
-  // Responsive layout guaranteed to stay 100% inside the visible camera frustum (including z-depth + rim + recoil)
-  const radius = info.isWinner ? 0.54 : 0.45;
-  const maxRadius = 0.58;
-  const usableWidth = Math.max(2.0, viewport.width - maxRadius * 3.4);
-  const xPos =
-    total <= 1 ? 0 : -usableWidth / 2 + (index / (total - 1)) * usableWidth;
+  // Responsive layout: single cascading row on desktop/tablet, spacious 2-tier staggered layout on narrow mobile!
+  const isNarrow = viewport.width < 4.6 && total > 3;
+  const radius = isNarrow
+    ? info.isWinner
+      ? 0.43
+      : 0.37
+    : info.isWinner
+      ? 0.54
+      : 0.45;
+  const maxRadius = isNarrow ? 0.45 : 0.58;
 
-  const baseY = STAGGER_Y[index % STAGGER_Y.length];
-  const restY = info.isWinner ? Math.min(baseY, -0.18) : Math.max(baseY, 0.14);
+  let xPos = 0;
+  let restY = 0;
+  if (isNarrow) {
+    const topCount = Math.ceil(total / 2);
+    const isTopRow = index < topCount;
+    const rowCols = isTopRow ? topCount : total - topCount;
+    const colIdx = isTopRow ? index : index - topCount;
+    const usableW = Math.max(1.8, viewport.width - maxRadius * 2.6);
+    xPos =
+      rowCols <= 1
+        ? 0
+        : -usableW / 2 + (colIdx / (rowCols - 1)) * usableW;
+    const rowBaseY = isTopRow ? 0.68 : -0.78;
+    const microStagger = (colIdx % 2 === 0 ? 0.14 : -0.12);
+    restY = rowBaseY + microStagger;
+  } else {
+    const usableWidth = Math.max(2.0, viewport.width - maxRadius * 3.4);
+    xPos =
+      total <= 1 ? 0 : -usableWidth / 2 + (index / (total - 1)) * usableWidth;
+    const baseY = STAGGER_Y[index % STAGGER_Y.length];
+    restY = info.isWinner ? Math.min(baseY, -0.18) : Math.max(baseY, 0.14);
+  }
   const zPos = info.isWinner ? 0.22 : -0.12;
 
   // Fixed invisible anchor high at top of viewport
-  const topAnchorY = viewport.height / 2 + 0.15;
-  const restRibbonLen = Math.max(1.8, topAnchorY - (restY + radius));
+  const topAnchorY = viewport.height / 2 + 0.18;
+  const restRibbonLen = Math.max(1.4, topAnchorY - (restY + radius));
 
   // Lift-and-drop spring-damper physics (ZERO idle floating!)
   const lastTriggerRef = useRef<number>(0);
@@ -608,7 +632,7 @@ export const MedalRack3D = ({
   }, []);
 
   return (
-    <div className="w-full h-[390px] sm:h-[420px] relative select-none">
+    <div className="w-full h-[430px] sm:h-[420px] relative select-none">
       <Canvas
         frameloop={active ? 'always' : 'demand'}
         dpr={[1, 2]}

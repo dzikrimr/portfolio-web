@@ -154,22 +154,25 @@ export const DynamicIslandNav = ({ brandName }: DynamicIslandNavProps) => {
     return () => window.removeEventListener('resize', updateVw);
   }, []);
 
+  const isMobile = viewportWidth < 640;
+  const compactHeight = isMobile ? 44 : 48;
+
   useEffect(() => {
     if (mode === 'compact') {
-      setMeasuredHeight(48);
+      setMeasuredHeight(compactHeight);
       return;
     }
     const el = contentMeasureRef.current;
     if (!el) return;
     const update = () => {
       const h = Math.ceil(el.getBoundingClientRect().height);
-      if (h > 48) setMeasuredHeight(h);
+      if (h > compactHeight) setMeasuredHeight(h);
     };
     update();
     const ro = new ResizeObserver(update);
     ro.observe(el);
     return () => ro.disconnect();
-  }, [mode, viewportWidth]);
+  }, [mode, viewportWidth, compactHeight]);
 
   // Sync theme state on mount
   useEffect(() => {
@@ -394,16 +397,18 @@ export const DynamicIslandNav = ({ brandName }: DynamicIslandNavProps) => {
 
   const progressPct = duration > 0 ? Math.min(100, (currentTime / duration) * 100) : 0;
 
-  const maxAllowedWidth = Math.max(240, viewportWidth - 84);
+  const maxAllowedWidth = Math.max(200, viewportWidth - (isMobile ? 76 : 84));
   const targetWidth =
     mode === 'compact'
-      ? Math.min(284, maxAllowedWidth)
+      ? Math.min(isMobile ? 204 : 284, maxAllowedWidth)
       : mode === 'music'
-        ? Math.min(440, maxAllowedWidth)
-        : Math.min(504, maxAllowedWidth);
+        ? Math.min(isMobile ? 320 : 440, maxAllowedWidth)
+        : Math.min(isMobile ? 328 : 504, maxAllowedWidth);
   const targetHeight =
-    mode === 'compact' ? 48 : Math.max(measuredHeight, mode === 'music' ? 222 : 206);
-  const targetRadius = mode === 'compact' ? 24 : 36;
+    mode === 'compact'
+      ? compactHeight
+      : Math.max(measuredHeight, mode === 'music' ? 216 : 200);
+  const targetRadius = mode === 'compact' ? compactHeight / 2 : 34;
 
   return (
     <>
@@ -465,7 +470,7 @@ export const DynamicIslandNav = ({ brandName }: DynamicIslandNavProps) => {
                     animate={{ opacity: 1, scale: 1 }}
                     exit={{ opacity: 0, scale: 0.96 }}
                     transition={{ duration: 0.16, ease: [0.22, 1, 0.36, 1] }}
-                    className="absolute inset-0 h-12 px-4 sm:px-5 flex items-center justify-between gap-3"
+                    className="absolute inset-0 h-11 sm:h-12 px-3.5 sm:px-5 flex items-center justify-between gap-2.5 sm:gap-3"
                   >
                     <div className="flex items-center gap-2.5">
                       <button
@@ -713,7 +718,7 @@ export const DynamicIslandNav = ({ brandName }: DynamicIslandNavProps) => {
                 else setMode('compact');
               }}
               aria-label={mode === 'compact' ? 'Open navigation menu' : 'Close Dynamic Island'}
-              className="w-12 h-12 shrink-0 rounded-full bg-[#0A0A0B] text-white border border-white/12 shadow-[0_14px_34px_rgba(0,0,0,0.24)] flex items-center justify-center cursor-pointer"
+              className="w-11 h-11 sm:w-12 sm:h-12 shrink-0 rounded-full bg-[#0A0A0B] text-white border border-white/12 shadow-[0_14px_34px_rgba(0,0,0,0.24)] flex items-center justify-center cursor-pointer"
             >
               <AnimatePresence mode="wait" initial={false}>
                 {mode === 'compact' ? (

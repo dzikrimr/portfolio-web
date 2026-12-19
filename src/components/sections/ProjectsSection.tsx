@@ -75,29 +75,30 @@ export const ProjectsSection = ({ projects }: ProjectsSectionProps) => {
     const prefersReduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     if (prefersReduced || rows.length === 0) return;
 
-    const mm = gsap.matchMedia();
-
-    mm.add('(min-width: 1024px)', () => {
+    const ctx = gsap.context(() => {
       const wrap = trackWrapRef.current;
       const activeRows = rowRefs.current.filter((r): r is HTMLDivElement => Boolean(r));
       if (!wrap || activeRows.length === 0) return;
 
+      const isSmall = window.innerWidth < 1024;
+      const edgePad = isSmall ? 24 : 56;
+
       const getMaxScroll = () => {
         const viewportW = wrap.clientWidth;
         return Math.max(
-          ...activeRows.map((row) => Math.max(0, row.scrollWidth - viewportW + 56)),
+          ...activeRows.map((row) => Math.max(0, row.scrollWidth - viewportW + edgePad)),
           0
         );
       };
 
       const maxScroll = getMaxScroll();
-      if (maxScroll <= 40) return;
+      if (maxScroll <= 24) return;
 
       const tl = gsap.timeline({
         scrollTrigger: {
           trigger: sectionRef.current,
-          start: 'top top-=12',
-          end: () => `+=${Math.max(getMaxScroll() * 1.15, 700)}`,
+          start: isSmall ? 'top top+=8' : 'top top-=12',
+          end: () => `+=${Math.max(getMaxScroll() * (isSmall ? 1.05 : 1.15), 550)}`,
           pin: true,
           scrub: 1,
           invalidateOnRefresh: true,
@@ -109,15 +110,15 @@ export const ProjectsSection = ({ projects }: ProjectsSectionProps) => {
         tl.to(
           row,
           {
-            x: () => -Math.max(0, row.scrollWidth - wrap.clientWidth + 56),
+            x: () => -Math.max(0, row.scrollWidth - wrap.clientWidth + edgePad),
             ease: 'none',
           },
           0
         );
       });
-    });
+    }, sectionRef);
 
-    return () => mm.revert();
+    return () => ctx.revert();
   }, [rows]);
 
   // Keyboard navigation when bottom sheet is open
@@ -156,29 +157,29 @@ export const ProjectsSection = ({ projects }: ProjectsSectionProps) => {
       <section
         id="projects"
         ref={sectionRef}
-        className="pt-24 pb-16 overflow-hidden"
+        className="pt-20 sm:pt-24 pb-12 sm:pb-16 overflow-hidden"
       >
         <div
           data-aos="fade-up"
-          className="max-w-[1360px] mx-auto px-5 sm:px-8 lg:px-14 mb-7 flex items-end justify-between gap-6"
+          className="max-w-[1360px] mx-auto px-5 sm:px-8 lg:px-14 mb-5 sm:mb-7 flex items-end justify-between gap-6"
         >
-          <h2 className="font-display text-[36px] sm:text-[48px] lg:text-[52px] leading-[1.1] text-[var(--ink-primary)]">
+          <h2 className="font-display text-[32px] sm:text-[48px] lg:text-[52px] leading-[1.1] text-[var(--ink-primary)]">
             Selected projects
           </h2>
-          <span className="hidden lg:inline-block text-[14px] text-[var(--ink-muted)] pb-2">
+          <span className="hidden sm:inline-block text-[14px] text-[var(--ink-muted)] pb-2">
             Scroll to explore all {projects.length} works
           </span>
         </div>
 
         <div ref={trackWrapRef} className="w-full overflow-hidden">
-          <div className="flex flex-col gap-4 pl-5 sm:pl-8 lg:pl-14">
+          <div className="flex flex-col gap-3 sm:gap-4 pl-5 sm:pl-8 lg:pl-14">
             {rows.map((rowProjects, rowIndex) => (
               <div
                 key={rowIndex}
                 ref={(el) => {
                   rowRefs.current[rowIndex] = el;
                 }}
-                className="flex items-stretch gap-5 overflow-x-auto lg:overflow-visible scrollbar-hide pr-5 sm:pr-8 lg:pr-14 will-change-transform"
+                className="flex items-stretch gap-3.5 sm:gap-5 pr-5 sm:pr-8 lg:pr-14 will-change-transform"
               >
                 {rowProjects.map((project, cardIdx) => {
                   const isDarkCard = (rowIndex + cardIdx) % 2 === 0;
@@ -195,20 +196,20 @@ export const ProjectsSection = ({ projects }: ProjectsSectionProps) => {
                       key={project.id}
                       type="button"
                       onClick={() => openProject(project)}
-                      className={`group text-left shrink-0 w-[86vw] sm:w-[580px] ${widthClass} min-h-[196px] sm:min-h-[204px] rounded-[36px] sm:rounded-[40px] p-5 sm:p-6 flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-6 border transition-transform duration-300 hover:-translate-y-1 cursor-pointer ${
+                      className={`group text-left shrink-0 w-[82vw] max-w-[330px] sm:max-w-none sm:w-[580px] ${widthClass} min-h-[132px] sm:min-h-[204px] rounded-[26px] sm:rounded-[40px] p-4 sm:p-6 flex flex-row items-center justify-between gap-3.5 sm:gap-6 border transition-transform duration-300 hover:-translate-y-1 cursor-pointer ${
                         isDarkCard
-                          ? 'bg-[var(--surface-inverted)] text-[var(--ink-inverted)] border-transparent shadow-[0_20px_50px_rgba(0,0,0,0.18)]'
+                          ? 'bg-[var(--surface-inverted)] text-[var(--ink-inverted)] border-transparent shadow-[0_14px_36px_rgba(0,0,0,0.16)]'
                           : 'bg-[var(--surface-card)] text-[var(--ink-primary)] border-[var(--border-subtle)]'
                       }`}
                     >
                       {/* Text Side */}
-                      <div className="flex-1 min-w-0 flex flex-col justify-between gap-3">
+                      <div className="flex-1 min-w-0 flex flex-col justify-between gap-2 sm:gap-3">
                         <div>
-                          <h3 className="font-display text-[26px] sm:text-[30px] leading-[1.15] truncate">
+                          <h3 className="font-display text-[20px] sm:text-[30px] leading-[1.15] truncate">
                             {project.title}
                           </h3>
                           <p
-                            className={`mt-2.5 text-[15px] leading-[1.55] line-clamp-2 ${
+                            className={`mt-1.5 sm:mt-2.5 text-[13px] sm:text-[15px] leading-[1.45] sm:leading-[1.55] line-clamp-2 ${
                               isDarkCard
                                 ? 'text-[var(--ink-inverted-muted)]'
                                 : 'text-[var(--ink-secondary)]'
@@ -219,11 +220,11 @@ export const ProjectsSection = ({ projects }: ProjectsSectionProps) => {
                         </div>
 
                         {project.tags && project.tags.length > 0 && (
-                          <div className="flex flex-wrap gap-2 pt-1">
-                            {project.tags.slice(0, 3).map((tag) => (
+                          <div className="flex flex-wrap gap-1.5 sm:gap-2 pt-0.5 sm:pt-1">
+                            {project.tags.slice(0, 2).map((tag) => (
                               <span
                                 key={tag}
-                                className={`px-3 py-1 rounded-full text-[13px] ${
+                                className={`px-2.5 sm:px-3 py-0.5 sm:py-1 rounded-full text-[11px] sm:text-[13px] ${
                                   isDarkCard
                                     ? 'bg-white/10 dark:bg-black/10 text-[var(--ink-inverted)]'
                                     : 'bg-[var(--surface-elevated)] text-[var(--ink-secondary)]'
@@ -237,10 +238,10 @@ export const ProjectsSection = ({ projects }: ProjectsSectionProps) => {
                       </div>
 
                       {/* Preview or Adaptive No-Photo Capsule */}
-                      <div className="flex items-center gap-4 shrink-0">
+                      <div className="flex items-center gap-3 sm:gap-4 shrink-0">
                         {primaryImage ? (
                           <div
-                            className={`w-full sm:w-[230px] lg:w-[265px] h-[146px] sm:h-[164px] rounded-[24px] overflow-hidden shrink-0 border ${
+                            className={`w-[88px] h-[88px] sm:w-[230px] lg:w-[265px] sm:h-[164px] rounded-[18px] sm:rounded-[24px] overflow-hidden shrink-0 border ${
                               isDarkCard
                                 ? 'bg-[#18181D] border-white/10'
                                 : 'bg-[var(--surface-elevated)] border-[var(--border-subtle)]'
@@ -255,19 +256,19 @@ export const ProjectsSection = ({ projects }: ProjectsSectionProps) => {
                           </div>
                         ) : (
                           <div
-                            className={`w-[120px] sm:w-[148px] h-[120px] sm:h-[148px] rounded-[26px] shrink-0 flex flex-col items-center justify-center gap-2 border ${
+                            className={`w-[82px] h-[82px] sm:w-[148px] sm:h-[148px] rounded-[18px] sm:rounded-[26px] shrink-0 flex flex-col items-center justify-center gap-2 border ${
                               isDarkCard
                                 ? 'bg-white/6 dark:bg-black/8 border-white/12 dark:border-black/10'
                                 : 'bg-[var(--surface-elevated)] border-[var(--border-subtle)]'
                             }`}
                           >
-                            <FallbackIcon className="w-8 h-8 opacity-80" />
+                            <FallbackIcon className="w-6 h-6 sm:w-8 sm:h-8 opacity-80" />
                           </div>
                         )}
 
-                        {/* Circular Action Arrow */}
+                        {/* Circular Action Arrow (shown on sm+ so mobile card stays balanced & never cramped) */}
                         <div
-                          className={`w-12 h-12 rounded-full shrink-0 flex items-center justify-center transition-transform duration-300 group-hover:scale-105 ${
+                          className={`hidden sm:flex w-12 h-12 rounded-full shrink-0 items-center justify-center transition-transform duration-300 group-hover:scale-105 ${
                             isDarkCard
                               ? 'bg-[var(--surface-canvas)] text-[var(--ink-primary)]'
                               : 'bg-[var(--surface-inverted)] text-[var(--ink-inverted)]'
@@ -285,7 +286,7 @@ export const ProjectsSection = ({ projects }: ProjectsSectionProps) => {
         </div>
       </section>
 
-      {/* Floating Bottom-Up Wide 2-Column Sheet Popup — Slides smoothly from/to bottom */}
+      {/* Floating Bottom-Up Wide 2-Column Sheet Popup — Slides smoothly from/to bottom, clears Dynamic Island */}
       <AnimatePresence>
         {selectedProject && (
           <motion.div
@@ -294,7 +295,7 @@ export const ProjectsSection = ({ projects }: ProjectsSectionProps) => {
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
             transition={{ duration: 0.24 }}
-            className="fixed inset-0 z-[80] flex items-end justify-center p-3 sm:p-6 bg-black/50 backdrop-blur-md"
+            className="fixed inset-0 z-[80] flex items-end justify-center px-3 pb-3 pt-[82px] sm:p-6 bg-black/50 backdrop-blur-md"
             onClick={() => setSelectedProject(null)}
           >
             <motion.div
@@ -305,7 +306,7 @@ export const ProjectsSection = ({ projects }: ProjectsSectionProps) => {
               transition={SHEET_TRANSITION}
               data-lenis-prevent
               onClick={(e) => e.stopPropagation()}
-              className="relative w-full max-w-[1120px] max-h-[84vh] overflow-y-auto rounded-[34px] sm:rounded-[40px] bg-[var(--surface-card)] text-[var(--ink-primary)] border border-[var(--border-subtle)] shadow-[0_32px_90px_rgba(0,0,0,0.45)] p-6 sm:p-10"
+              className="relative w-full max-w-[1120px] max-h-[calc(100dvh-100px)] sm:max-h-[82vh] overflow-y-auto rounded-[30px] sm:rounded-[40px] bg-[var(--surface-card)] text-[var(--ink-primary)] border border-[var(--border-subtle)] shadow-[0_32px_90px_rgba(0,0,0,0.45)] p-5 sm:p-10"
             >
               {/* Top-Right Close Button */}
               <button

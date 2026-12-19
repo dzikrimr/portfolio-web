@@ -245,31 +245,50 @@ export const ContactSection = ({ settings }: ContactSectionProps) => {
       className="py-20 sm:py-28 px-5 sm:px-8 lg:px-14 overflow-hidden"
     >
       <div data-aos="fade-up" data-aos-duration="850" className="max-w-[1200px] mx-auto">
-        {/* Landscape iPhone 16 Chassis (1 Top Power Button, 3 Bottom Action/Vol Buttons) */}
-        <div className="relative mx-auto">
-          {/* Top Hardware Button (1 button — Power, clickable to lock/wake screen!) */}
+        {/* iPhone 16 Chassis — Portrait on mobile (< lg: 1 right Power + 3 left Action/Vol + top Dynamic Island), Landscape on desktop (lg+: 1 top Power + 3 bottom Action/Vol + left Dynamic Island) */}
+        <div className="relative mx-auto px-1.5 lg:px-0">
+          {/* Desktop Landscape Top Hardware Button (1 button — Power) */}
           <button
             type="button"
             onClick={() => setScreenAwake((prev) => !prev)}
             title="Power button"
             aria-label="Toggle iPhone screen power"
-            className="hidden sm:block absolute -top-[7px] left-[28%] w-[88px] h-[7px] rounded-t-full bg-[#242429] dark:bg-[#2F2F37] hover:bg-[#3A3A44] active:translate-y-[2px] transition-all cursor-pointer"
+            className="hidden lg:block absolute -top-[7px] left-[28%] w-[88px] h-[7px] rounded-t-full bg-[#242429] dark:bg-[#2F2F37] hover:bg-[#3A3A44] active:translate-y-[2px] transition-all cursor-pointer"
           />
 
-          {/* Bottom Hardware Buttons (3 buttons — Action, Vol+, Vol-) */}
+          {/* Desktop Landscape Bottom Hardware Buttons (3 buttons — Action, Vol+, Vol-) */}
           <div
             aria-hidden="true"
-            className="hidden sm:flex items-center gap-3.5 absolute -bottom-[7px] left-[19%]"
+            className="hidden lg:flex items-center gap-3.5 absolute -bottom-[7px] left-[19%]"
           >
             <span className="w-[34px] h-[7px] rounded-b-full bg-[#242429] dark:bg-[#2F2F37]" />
             <span className="w-[66px] h-[7px] rounded-b-full bg-[#242429] dark:bg-[#2F2F37]" />
             <span className="w-[66px] h-[7px] rounded-b-full bg-[#242429] dark:bg-[#2F2F37]" />
           </div>
 
+          {/* Mobile Portrait Right Hardware Button (1 button — Power, clickable!) */}
+          <button
+            type="button"
+            onClick={() => setScreenAwake((prev) => !prev)}
+            title="Power button"
+            aria-label="Toggle iPhone screen power"
+            className="lg:hidden block absolute right-0 top-[24%] w-[6px] h-[72px] rounded-r-full bg-[#242429] dark:bg-[#2F2F37] active:scale-x-75 transition-transform cursor-pointer"
+          />
+
+          {/* Mobile Portrait Left Hardware Buttons (3 buttons — Action, Vol+, Vol-) */}
+          <div
+            aria-hidden="true"
+            className="lg:hidden flex flex-col gap-3 absolute left-0 top-[17%]"
+          >
+            <span className="w-[6px] h-[28px] rounded-l-full bg-[#242429] dark:bg-[#2F2F37]" />
+            <span className="w-[6px] h-[54px] rounded-l-full bg-[#242429] dark:bg-[#2F2F37]" />
+            <span className="w-[6px] h-[54px] rounded-l-full bg-[#242429] dark:bg-[#2F2F37]" />
+          </div>
+
           {/* Outer Super-Rounded iPhone Frame */}
-          <div className="rounded-[44px] sm:rounded-[70px] p-3 sm:p-4 bg-[var(--iphone-bezel)] shadow-[0_32px_90px_rgba(0,0,0,0.28)] border border-white/10">
-            {/* Inner Landscape Screen — Authentic iPhone Wake-Up Sequence */}
-            <div className="relative rounded-[34px] sm:rounded-[56px] bg-[var(--iphone-screen)] text-[var(--ink-primary)] overflow-hidden p-6 sm:p-10 lg:pl-16 lg:pr-10 lg:py-10 min-h-[440px] flex items-center">
+          <div className="rounded-[48px] sm:rounded-[62px] lg:rounded-[70px] p-3 sm:p-4 bg-[var(--iphone-bezel)] shadow-[0_32px_90px_rgba(0,0,0,0.28)] border border-white/10">
+            {/* Inner Screen — Authentic iPhone Wake-Up Sequence */}
+            <div className="relative rounded-[38px] sm:rounded-[50px] lg:rounded-[56px] bg-[var(--iphone-screen)] text-[var(--ink-primary)] overflow-hidden px-5 pb-6 pt-14 sm:px-10 sm:pb-10 sm:pt-16 lg:pl-16 lg:pr-10 lg:py-10 min-h-[440px] flex items-center">
               {/* Screen-Off OLED Black Veil that smoothly powers on when scrolling into #contact */}
               <motion.div
                 aria-hidden="true"
@@ -284,7 +303,22 @@ export const ContactSection = ({ settings }: ContactSectionProps) => {
                 <div className="absolute inset-0 bg-[linear-gradient(125deg,rgba(255,255,255,0.07)_0%,transparent_42%,transparent_100%)]" />
               </motion.div>
 
-              {/* Left-Side Vertical Dynamic Island with subtle Face ID wake pulse */}
+              {/* Mobile Portrait Top-Center Horizontal Dynamic Island */}
+              <motion.div
+                aria-hidden="true"
+                initial={false}
+                animate={{
+                  scaleX: screenAwake ? [1, 1.15, 1] : 1,
+                  scaleY: screenAwake ? [1, 1.08, 1] : 1,
+                }}
+                transition={{ duration: 0.62, delay: 0.25, ease: [0.22, 1, 0.36, 1] }}
+                className="flex lg:hidden items-center justify-between px-4 absolute top-3.5 left-1/2 -translate-x-1/2 z-30 w-[114px] h-[28px] rounded-full bg-[#000000] shadow-inner"
+              >
+                <span className="w-2.5 h-2.5 rounded-full bg-[#16161B]" />
+                <span className="w-3 h-3 rounded-full bg-[#1A1B24] ring-1 ring-[#2B2B36]" />
+              </motion.div>
+
+              {/* Desktop Landscape Left-Side Vertical Dynamic Island */}
               <motion.div
                 aria-hidden="true"
                 initial={false}
