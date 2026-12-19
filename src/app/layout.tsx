@@ -1,33 +1,19 @@
 import type { Metadata, Viewport } from "next";
-import { Space_Grotesk, JetBrains_Mono } from "next/font/google";
+import { Shippori_Mincho } from "next/font/google";
 import { AnalyticsTracker } from "@/components/AnalyticsTracker";
 import "./globals.css";
 
-const fontSans = JetBrains_Mono({
-  variable: "--font-sans",
-  subsets: ["latin"],
-  weight: ["400", "500", "600", "700", "800"],
-  display: "swap",
-});
-
-const fontDisplay = Space_Grotesk({
+const fontDisplay = Shippori_Mincho({
   variable: "--font-display",
   subsets: ["latin"],
   weight: ["400", "500", "600", "700"],
   display: "swap",
 });
 
-const fontMono = JetBrains_Mono({
-  variable: "--font-mono",
-  subsets: ["latin"],
-  weight: ["400", "500", "600", "700", "800"],
-  display: "swap",
-});
-
 export const metadata: Metadata = {
   title: "Dzikri Murtadlo",
   description:
-    "Portfolio website of Dzikri Murtadlo, showcasing web development, mobile apps, AI projects, and software engineering experience.",
+    "Portfolio of Dzikri Murtadlo, software engineer building backend systems, applied AI, and mobile applications.",
 };
 
 export const viewport: Viewport = {
@@ -35,16 +21,31 @@ export const viewport: Viewport = {
   initialScale: 1,
 };
 
+const themeInitScript = `
+(function() {
+  try {
+    var stored = localStorage.getItem('dspace-theme');
+    var theme = stored === 'dark' ? 'dark' : 'light';
+    if (theme === 'dark') {
+      document.documentElement.classList.add('dark');
+    } else {
+      document.documentElement.classList.remove('dark');
+    }
+  } catch (e) {}
+})();
+`;
+
 export default function RootLayout({
   children,
 }: Readonly<{
   children: React.ReactNode;
 }>) {
   return (
-    <html lang="en">
-      <body
-        className={`${fontSans.variable} ${fontDisplay.variable} ${fontMono.variable} antialiased`}
-      >
+    <html lang="en" suppressHydrationWarning className={fontDisplay.variable}>
+      <head>
+        <script dangerouslySetInnerHTML={{ __html: themeInitScript }} />
+      </head>
+      <body className="antialiased selection:bg-[var(--ink-primary)] selection:text-[var(--surface-canvas)]">
         <AnalyticsTracker />
         {children}
       </body>

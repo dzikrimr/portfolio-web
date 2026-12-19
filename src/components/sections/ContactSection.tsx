@@ -1,332 +1,483 @@
 "use client";
 
-import { useRef, useEffect, useState } from "react";
-import { cn } from "@/lib/utils";
-import { useToast } from "@/hooks/use-toast";
-import { Reveal } from "@/components/motion/Reveal";
+import { useEffect, useRef, useState } from 'react';
+import { motion } from 'motion/react';
+import gsap from 'gsap';
+import { ScrollTrigger } from 'gsap/ScrollTrigger';
+import { Github, Linkedin, Mail, Send, User, Check, CheckCheck, RotateCcw } from 'lucide-react';
+import type { SiteSettings } from '@/db/schema';
 
-type Step = "name" | "email" | "message" | "done";
+gsap.registerPlugin(ScrollTrigger);
 
-const initialMessages = [
-  {
-    id: 1,
-    from: "them",
-    text: "Hey! I'd love to hear from you.",
-    time: "10:30",
-  },
-  { id: 2, from: "them", text: "What's your name?", time: "10:30" },
-];
+interface ChatMessage {
+  id: string;
+  sender: 'bot' | 'user';
+  text: string;
+  time: string;
+}
 
-export const ContactSection = () => {
-  const [messages, setMessages] = useState(initialMessages);
-  const [inputValue, setInputValue] = useState("");
-  const [step, setStep] = useState<Step>("name");
-  const [formData, setFormData] = useState({
-    name: "",
-    email: "",
-    message: "",
-  });
-  const [isTyping, setIsTyping] = useState(false);
-  const [currentTime, setCurrentTime] = useState("");
-  const messagesEndRef = useRef<HTMLDivElement>(null);
-  const { toast } = useToast();
+type ChatStep = 'name' | 'email' | 'message' | 'sending' | 'done';
+
+function nowTime(): string {
+  return new Intl.DateTimeFormat('en-GB', {
+    hour: '2-digit',
+    minute: '2-digit',
+  }).format(new Date());
+}
+
+interface ContactSectionProps {
+  settings: SiteSettings;
+}
+
+export const ContactSection = ({ settings }: ContactSectionProps) => {
+  const fullName = `${settings.firstName} ${settings.lastName}`.trim() || 'Dzikri Murtadlo';
+  const displayEmail = settings.emailUrl?.replace(/^mailto:/i, '') || 'dzikrimr@gmail.com';
+  const mailHref = settings.emailUrl?.startsWith('mailto:')
+    ? settings.emailUrl
+    : `mailto:${displayEmail}`;
+
+  const [step, setStep] = useState<ChatStep>('name');
+  const [isTyping, setIsTyping] = useState<boolean>(false);
+  const [screenAwake, setScreenAwake] = useState<boolean>(false);
+  const [inputValue, setInputValue] = useState('');
+  const [formData, setFormData] = useState({ name: '', email: '', message: '' });
+  const [messages, setMessages] = useState<ChatMessage[]>([
+    {
+      id: 'init',
+      sender: 'bot',
+      text: 'Halo, siapa nama anda?',
+      time: 'Now',
+    },
+  ]);
+
+  const sectionRef = useRef<HTMLElement>(null);
+  const chatScrollRef = useRef<HTMLDivElement>(null);
+  const replyTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  // Trigger authentic iPhone wake-up via GSAP ScrollTrigger (accounts for #projects pin spacer so it never fires early!)
+  useEffect(() => {
+    const el = sectionRef.current;
+    if (!el) return;
+    const prefersReduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    if (prefersReduced) {
+      setScreenAwake(true);
+      return;
+    }
+
+    let wakeTimer: ReturnType<typeof setTimeout> | null = null;
+    const st = ScrollTrigger.create({
+      trigger: el,
+      start: 'top 52%',
+      once: true,
+      onEnter: () => {
+        // Clear 500ms beat while user sees the pitch-black OLED screen before it powers on
+        wakeTimer = setTimeout(() => setScreenAwake(true), 500);
+      },
+    });
+
+    return () => {
+      st.kill();
+      if (wakeTimer) clearTimeout(wakeTimer);
+    };
+  }, []);
 
   useEffect(() => {
-    messagesEndRef.current?.scrollIntoView({ behavior: "smooth" });
+    if (chatScrollRef.current) {
+      chatScrollRef.current.scrollTop = chatScrollRef.current.scrollHeight;
+    }
   }, [messages, isTyping]);
 
   useEffect(() => {
-    const updateTime = () => {
-      setCurrentTime(
-        new Date().toLocaleTimeString("en-US", {
-          hour: "2-digit",
-          minute: "2-digit",
-          hour12: false,
-        })
-      );
+    return () => {
+      if (replyTimerRef.current) clearTimeout(replyTimerRef.current);
     };
-    updateTime();
-    const interval = setInterval(updateTime, 1000);
-    return () => clearInterval(interval);
   }, []);
 
-  const getPlaceholder = () => {
-    switch (step) {
-      case "name":
-        return "Your name...";
-      case "email":
-        return "Your email...";
-      case "message":
-        return "Your message...";
-      default:
-        return "";
-    }
-  };
-
-  const getNextPrompt = (currentStep: Step, value: string) => {
-    switch (currentStep) {
-      case "name":
-        return `Nice to meet you, ${value}! What's your email?`;
-      case "email":
-        return "Perfect! Now, what would you like to talk about?";
-      case "message":
-        return "Thanks for reaching out! I'll get back to you soon. ✓";
-      default:
-        return "";
-    }
-  };
-
-  const handleSend = async () => {
-    if (!inputValue.trim() || step === "done") return;
-
-    const newTime = new Date().toLocaleTimeString("en-US", {
-      hour: "2-digit",
-      minute: "2-digit",
-      hour12: false,
-    });
-
-    const currentInputValue = inputValue;
-    const currentStep = step;
-
-    if (currentStep === "email") {
-      const gmailRegex = /^[a-zA-Z0-9._%+-]+@gmail\.com$/;
-      if (!gmailRegex.test(currentInputValue.trim().toLowerCase())) {
-        // Tampilkan pesan user
-        setMessages((prev) => [
-          ...prev,
-          {
-            id: Date.now(),
-            from: "me",
-            text: currentInputValue,
-            time: newTime,
-          },
-        ]);
-        setInputValue("");
-
-        setIsTyping(false);
-        setTimeout(() => {
-          setIsTyping(true);
-          setTimeout(() => {
-            setIsTyping(false);
-            setMessages((prev) => [
-              ...prev,
-              {
-                id: Date.now() + 1,
-                from: "them",
-                text: "Please enter a valid Gmail address (e.g., name@gmail.com) 🙏",
-                time: newTime,
-              },
-            ]);
-          }, 800);
-        }, 50);
-        return;
-      }
-    }
-
-    const updatedFormData = { ...formData, [currentStep]: currentInputValue };
-    setFormData(updatedFormData);
-
-    setMessages((prev) => [
-      ...prev,
-      { id: Date.now(), from: "me", text: currentInputValue, time: newTime },
-    ]);
-
-    setInputValue("");
-    setIsTyping(false);
-
-    setTimeout(() => {
-      setIsTyping(true);
-
-      setTimeout(async () => {
-        setIsTyping(false);
-        const response = getNextPrompt(currentStep, currentInputValue);
-
-        setMessages((prev) => [
-          ...prev,
-          { id: Date.now() + 1, from: "them", text: response, time: newTime },
-        ]);
-
-        if (currentStep === "name") setStep("email");
-        else if (currentStep === "email") setStep("message");
-        else if (currentStep === "message") {
-          setStep("done");
-          try {
-            await fetch("/api/send", {
-              method: "POST",
-              headers: { "Content-Type": "application/json" },
-              body: JSON.stringify(updatedFormData),
-            });
-            toast({
-              title: "Message delivered!",
-              description: "I'll get back to you soon.",
-            });
-          } catch (err) {
-            console.error("Failed to send email", err);
-          }
-        }
-      }, 1000);
-    }, 50);
-  };
-
-  const handleKeyDown = (e: React.KeyboardEvent) => {
-    if (e.key === "Enter" && !e.shiftKey) {
-      e.preventDefault();
-      handleSend();
-    }
+  const queueBotReply = (text: string, onAfter?: () => void, delayMs = 3000) => {
+    if (replyTimerRef.current) clearTimeout(replyTimerRef.current);
+    setIsTyping(true);
+    replyTimerRef.current = setTimeout(() => {
+      setIsTyping(false);
+      setMessages((prev) => [
+        ...prev,
+        {
+          id: `b-${Date.now()}`,
+          sender: 'bot',
+          text,
+          time: nowTime(),
+        },
+      ]);
+      onAfter?.();
+    }, delayMs);
   };
 
   const resetChat = () => {
-    setMessages(initialMessages);
-    setFormData({ name: "", email: "", message: "" });
-    setStep("name");
-    setInputValue("");
+    if (replyTimerRef.current) clearTimeout(replyTimerRef.current);
+    setIsTyping(false);
+    setStep('name');
+    setInputValue('');
+    setFormData({ name: '', email: '', message: '' });
+    setMessages([
+      {
+        id: `init-${Date.now()}`,
+        sender: 'bot',
+        text: 'Halo, siapa nama anda?',
+        time: nowTime(),
+      },
+    ]);
   };
 
+  const handleSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    const trimmed = inputValue.trim();
+    if (!trimmed || isTyping || step === 'sending' || step === 'done') return;
+
+    const userMsg: ChatMessage = {
+      id: `u-${Date.now()}`,
+      sender: 'user',
+      text: trimmed,
+      time: nowTime(),
+    };
+    setMessages((prev) => [...prev, userMsg]);
+    setInputValue('');
+
+    if (step === 'name') {
+      setFormData((prev) => ({ ...prev, name: trimmed }));
+      queueBotReply(
+        `Salam kenal, ${trimmed}. Boleh kirim alamat email anda supaya saya bisa membalas?`,
+        () => setStep('email')
+      );
+      return;
+    }
+
+    if (step === 'email') {
+      const emailValid = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(trimmed);
+      if (!emailValid) {
+        queueBotReply(
+          'Sepertinya itu belum berupa alamat email yang valid. Boleh kirimkan alamat email anda ya (contoh: nama@email.com).'
+        );
+        return;
+      }
+
+      setFormData((prev) => ({ ...prev, email: trimmed }));
+      queueBotReply(
+        'Siap! Silakan tulis pesan atau hal yang ingin anda diskusikan.',
+        () => setStep('message')
+      );
+      return;
+    }
+
+    if (step === 'message') {
+      const payload = { ...formData, message: trimmed };
+      setFormData(payload);
+      setStep('sending');
+      setIsTyping(true);
+
+      const minDelay = new Promise((resolve) => setTimeout(resolve, 3000));
+
+      try {
+        const [res] = await Promise.all([
+          fetch('/api/send', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(payload),
+          }),
+          minDelay,
+        ]);
+
+        setIsTyping(false);
+
+        if (res.ok) {
+          setStep('done');
+          setMessages((prev) => [
+            ...prev,
+            {
+              id: `b-done-${Date.now()}`,
+              sender: 'bot',
+              text: 'Pesan anda sudah terkirim. Terima kasih, saya akan segera membalas!',
+              time: nowTime(),
+            },
+          ]);
+        } else {
+          setStep('message');
+          setMessages((prev) => [
+            ...prev,
+            {
+              id: `b-err-${Date.now()}`,
+              sender: 'bot',
+              text: `Gagal mengirim pesan. Anda bisa langsung email ke ${displayEmail} atau coba kirim ulang.`,
+              time: nowTime(),
+            },
+          ]);
+        }
+      } catch {
+        await minDelay;
+        setIsTyping(false);
+        setStep('message');
+        setMessages((prev) => [
+          ...prev,
+          {
+            id: `b-err2-${Date.now()}`,
+            sender: 'bot',
+            text: `Koneksi bermasalah. Silakan coba lagi atau email langsung ke ${displayEmail}.`,
+            time: nowTime(),
+          },
+        ]);
+      }
+    }
+  };
+
+  const placeholder =
+    step === 'name'
+      ? 'Ketik nama anda...'
+      : step === 'email'
+        ? 'Ketik email anda...'
+        : step === 'message'
+          ? 'Tulis pesan anda...'
+          : step === 'sending'
+            ? 'Mengirim pesan...'
+            : 'Pesan terkirim';
+
   return (
-    <section id="contact" className="relative py-20 md:py-24 px-4">
-      <Reveal direction="up" className="pb-12 text-center">
-        <span className="eyebrow">Contact</span>
-        <h2
-          className="text-3xl md:text-4xl font-bold mt-3 text-foreground tracking-tight"
-          style={{ fontFamily: "var(--font-display)" }}
-        >
-          Say Hello
-        </h2>
-        <p className="text-sm text-muted-foreground leading-relaxed mt-4 max-w-xs mx-auto">
-          Drop me a message and I'll get back to you soon
-        </p>
-      </Reveal>
+    <section
+      id="contact"
+      ref={sectionRef}
+      className="py-20 sm:py-28 px-5 sm:px-8 lg:px-14 overflow-hidden"
+    >
+      <div data-aos="fade-up" data-aos-duration="850" className="max-w-[1200px] mx-auto">
+        {/* Landscape iPhone 16 Chassis (1 Top Power Button, 3 Bottom Action/Vol Buttons) */}
+        <div className="relative mx-auto">
+          {/* Top Hardware Button (1 button — Power, clickable to lock/wake screen!) */}
+          <button
+            type="button"
+            onClick={() => setScreenAwake((prev) => !prev)}
+            title="Power button"
+            aria-label="Toggle iPhone screen power"
+            className="hidden sm:block absolute -top-[7px] left-[28%] w-[88px] h-[7px] rounded-t-full bg-[#242429] dark:bg-[#2F2F37] hover:bg-[#3A3A44] active:translate-y-[2px] transition-all cursor-pointer"
+          />
 
-      <div className="flex justify-center px-4">
-        <div className="relative w-full max-w-[340px] h-[500px] sm:h-[580px]">
-          <div className="relative h-full rounded-[2.5rem] border-[6px] border-foreground/90 bg-background shadow-2xl">
-            <div className="relative h-full rounded-[2rem] overflow-hidden bg-card/50 flex flex-col">
-              <div className="h-10 bg-card/80 flex items-center justify-center px-5 shrink-0 relative">
-                <span className="text-[10px] text-muted-foreground absolute left-5">
-                  {currentTime}
-                </span>
-                <div className="w-4 h-4 rounded-full bg-foreground/20 border-2 border-foreground/30 flex items-center justify-center">
-                  <div className="w-2 h-2 rounded-full bg-foreground/50" />
-                </div>
-                <div className="flex items-center gap-2 absolute right-5">
-                  <span className="text-[9px] text-muted-foreground font-medium">
-                    100%
-                  </span>
-                </div>
-              </div>
+          {/* Bottom Hardware Buttons (3 buttons — Action, Vol+, Vol-) */}
+          <div
+            aria-hidden="true"
+            className="hidden sm:flex items-center gap-3.5 absolute -bottom-[7px] left-[19%]"
+          >
+            <span className="w-[34px] h-[7px] rounded-b-full bg-[#242429] dark:bg-[#2F2F37]" />
+            <span className="w-[66px] h-[7px] rounded-b-full bg-[#242429] dark:bg-[#2F2F37]" />
+            <span className="w-[66px] h-[7px] rounded-b-full bg-[#242429] dark:bg-[#2F2F37]" />
+          </div>
 
-              <div className="px-3 sm:px-5 py-3 sm:py-4 border-b border-border/30 bg-card/50 flex items-center gap-3 sm:gap-4 shrink-0">
-                <div className="w-9 h-9 sm:w-10 sm:h-10 rounded-full bg-accent/50 flex items-center justify-center text-xs text-foreground/70 flex-shrink-0">
-                  DM
-                </div>
-                <div className="flex-1 min-w-0">
-                  <p className="text-sm text-foreground truncate">Dzikri Murtadlo</p>
-                  <p className="text-[9px] text-muted-foreground italic truncate">
-                    online
-                  </p>
-                </div>
-                {step === "done" && (
-                  <button
-                    onClick={resetChat}
-                    className="text-muted-foreground hover:text-foreground border border-border/30 p-1.5 sm:p-1.5 rounded transition-colors cursor-pointer touch-manipulation min-w-[36px] min-h-[36px] flex items-center justify-center active:scale-95"
-                    aria-label="Reset conversation"
+          {/* Outer Super-Rounded iPhone Frame */}
+          <div className="rounded-[44px] sm:rounded-[70px] p-3 sm:p-4 bg-[var(--iphone-bezel)] shadow-[0_32px_90px_rgba(0,0,0,0.28)] border border-white/10">
+            {/* Inner Landscape Screen — Authentic iPhone Wake-Up Sequence */}
+            <div className="relative rounded-[34px] sm:rounded-[56px] bg-[var(--iphone-screen)] text-[var(--ink-primary)] overflow-hidden p-6 sm:p-10 lg:pl-16 lg:pr-10 lg:py-10 min-h-[440px] flex items-center">
+              {/* Screen-Off OLED Black Veil that smoothly powers on when scrolling into #contact */}
+              <motion.div
+                aria-hidden="true"
+                initial={false}
+                animate={{
+                  opacity: screenAwake ? 0 : 1,
+                }}
+                transition={{ duration: 0.95, ease: [0.22, 1, 0.36, 1] }}
+                className="pointer-events-none absolute inset-0 z-20 bg-[#040405]"
+              >
+                {/* Subtle OLED glass diagonal reflection when screen is off */}
+                <div className="absolute inset-0 bg-[linear-gradient(125deg,rgba(255,255,255,0.07)_0%,transparent_42%,transparent_100%)]" />
+              </motion.div>
+
+              {/* Left-Side Vertical Dynamic Island with subtle Face ID wake pulse */}
+              <motion.div
+                aria-hidden="true"
+                initial={false}
+                animate={{
+                  scaleY: screenAwake ? [1, 1.16, 1] : 1,
+                  scaleX: screenAwake ? [1, 1.09, 1] : 1,
+                }}
+                transition={{ duration: 0.62, delay: 0.25, ease: [0.22, 1, 0.36, 1] }}
+                className="hidden lg:flex flex-col items-center justify-between py-4 absolute left-4 top-1/2 -translate-y-1/2 z-30 w-[30px] h-[126px] rounded-full bg-[#000000] shadow-inner"
+              >
+                <span className="w-2.5 h-2.5 rounded-full bg-[#16161B]" />
+                <span className="w-3 h-3 rounded-full bg-[#1A1B24] ring-1 ring-[#2B2B36]" />
+              </motion.div>
+
+              {/* Screen 2-Column Content — wakes up with subtle OLED luminance + scale reveal */}
+              <motion.div
+                initial={false}
+                animate={{
+                  opacity: screenAwake ? 1 : 0,
+                  scale: screenAwake ? 1 : 0.96,
+                  filter: screenAwake ? 'brightness(1)' : 'brightness(0.1)',
+                }}
+                transition={{ duration: 1.0, delay: 0.06, ease: [0.22, 1, 0.36, 1] }}
+                className="w-full grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-10 items-center"
+              >
+                {/* Left Column: Say hello. + Email + 3 Social Circles */}
+                <div className="lg:col-span-5 flex flex-col items-start justify-between gap-6">
+                  <div>
+                    <h2 className="font-display text-[44px] sm:text-[56px] leading-[1.05] text-[var(--ink-primary)]">
+                      Say hello.
+                    </h2>
+                    <p className="mt-4 text-[16px] leading-[1.65] text-[var(--ink-secondary)]">
+                      Open for engineering roles, freelance builds, or technical collaborations.
+                    </p>
+                  </div>
+
+                  <a
+                    href={mailHref}
+                    className="text-[16px] font-medium text-[var(--ink-primary)] underline underline-offset-4 decoration-[var(--border-strong)] hover:decoration-[var(--ink-primary)] transition-colors break-all"
                   >
-                    <svg
-                      width="14"
-                      height="14"
-                      viewBox="0 0 24 24"
-                      fill="currentColor"
-                    >
-                      <path d="M17.65 6.35C16.2 4.9 14.21 4 12 4c-4.42 0-7.99 3.58-7.99 8s3.57 8 7.99 8c3.73 0 6.84-2.55 7.73-6h-2.08c-.82 2.33-3.04 4-5.65 4-3.31 0-6-2.69-6-6s2.69-6 6-6c1.66 0 3.14.69 4.22 1.78L13 11h7V4l-2.35 2.35z" />
-                    </svg>
-                  </button>
-                )}
-              </div>
+                    {displayEmail}
+                  </a>
 
-              <div className="flex-1 overflow-y-auto p-3 sm:p-5 space-y-3 sm:space-y-4 bg-background/30 scrollbar-hide">
-                {messages.map((msg, idx) => (
-                  <div
-                    key={msg.id}
-                    className={cn(
-                      "flex w-full animate-in fade-in slide-in-from-bottom-2 duration-300", 
-                      msg.from === "me" ? "justify-end" : "justify-start"
-                    )}
-                  >
-                    <div
-                      className={cn(
-                        "max-w-[85%] sm:max-w-[80%] px-3 sm:px-4 py-2 sm:py-2.5 rounded-2xl text-sm leading-relaxed",
-                        msg.from === "me"
-                          ? "bg-foreground/90 text-background rounded-br-sm"
-                          : "bg-accent/40 text-foreground rounded-bl-sm"
-                      )}
-                    >
-                      {msg.text}
-                      <p
-                        className={cn("text-[9px] mt-1 text-right opacity-60")}
+                  <div className="flex items-center gap-3 pt-1">
+                    {settings.githubUrl && settings.githubUrl !== '#' && (
+                      <a
+                        href={settings.githubUrl}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        aria-label="GitHub"
+                        className="w-12 h-12 rounded-full bg-[var(--surface-elevated)] hover:bg-[var(--surface-inverted)] hover:text-[var(--ink-inverted)] text-[var(--ink-primary)] border border-[var(--border-subtle)] flex items-center justify-center transition-colors"
                       >
-                        {msg.time}
-                      </p>
-                    </div>
+                        <Github className="w-5 h-5" />
+                      </a>
+                    )}
+                    {settings.linkedinUrl && settings.linkedinUrl !== '#' && (
+                      <a
+                        href={settings.linkedinUrl}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        aria-label="LinkedIn"
+                        className="w-12 h-12 rounded-full bg-[var(--surface-elevated)] hover:bg-[var(--surface-inverted)] hover:text-[var(--ink-inverted)] text-[var(--ink-primary)] border border-[var(--border-subtle)] flex items-center justify-center transition-colors"
+                      >
+                        <Linkedin className="w-5 h-5" />
+                      </a>
+                    )}
+                    <a
+                      href={mailHref}
+                      aria-label="Email"
+                      className="w-12 h-12 rounded-full bg-[var(--surface-elevated)] hover:bg-[var(--surface-inverted)] hover:text-[var(--ink-inverted)] text-[var(--ink-primary)] border border-[var(--border-subtle)] flex items-center justify-center transition-colors"
+                    >
+                      <Mail className="w-5 h-5" />
+                    </a>
                   </div>
-                ))}
+                </div>
 
-                {isTyping && (
-                  <div className="flex justify-start animate-in fade-in duration-200">
-                    <div className="bg-accent/40 rounded-2xl rounded-bl-sm px-4 sm:px-5 py-2.5 sm:py-3 flex gap-1.5">
-                      <span className="w-2 h-2 rounded-full bg-muted-foreground/60 animate-bounce" />
-                      <span className="w-2 h-2 rounded-full bg-muted-foreground/60 animate-bounce [animation-delay:0.15s]" />
-                      <span className="w-2 h-2 rounded-full bg-muted-foreground/60 animate-bounce [animation-delay:0.3s]" />
+                {/* Right Column: Monochrome WhatsApp Chatroom */}
+                <div className="lg:col-span-7 rounded-[28px] bg-[var(--surface-canvas)] border border-[var(--border-subtle)] overflow-hidden flex flex-col h-[360px] sm:h-[390px]">
+                  {/* Chat Header with Template User Avatar */}
+                  <div className="px-5 py-3.5 bg-[var(--surface-card)] border-b border-[var(--border-subtle)] flex items-center justify-between gap-3">
+                    <div className="flex items-center gap-3 min-w-0">
+                      <div className="w-10 h-10 rounded-full bg-[var(--surface-elevated)] border border-[var(--border-subtle)] flex items-center justify-center shrink-0 text-[var(--ink-primary)]">
+                        <User className="w-5 h-5" />
+                      </div>
+                      <div className="min-w-0">
+                        <p className="text-[15px] font-semibold text-[var(--ink-primary)] truncate leading-tight">
+                          {fullName}
+                        </p>
+                        <p className="text-[13px] text-[var(--ink-muted)] flex items-center gap-1.5 mt-0.5">
+                          <span className="w-2 h-2 rounded-full bg-[var(--ink-primary)] inline-block" />
+                          <span>{isTyping ? 'typing...' : 'online'}</span>
+                        </p>
+                      </div>
                     </div>
-                  </div>
-                )}
-                <div ref={messagesEndRef} />
-              </div>
 
-              <div className="p-3 sm:p-4 border-t border-border/30 bg-card/40 shrink-0">
-                {step !== "done" ? (
-                  <div className="flex items-center gap-2 sm:gap-3">
+                    {messages.length > 1 && (
+                      <button
+                        type="button"
+                        onClick={resetChat}
+                        aria-label="Restart chat"
+                        className="w-8 h-8 rounded-full hover:bg-[var(--surface-elevated)] text-[var(--ink-muted)] hover:text-[var(--ink-primary)] flex items-center justify-center transition-colors cursor-pointer"
+                      >
+                        <RotateCcw className="w-4 h-4" />
+                      </button>
+                    )}
+                  </div>
+
+                  {/* Chat Messages Stream */}
+                  <div
+                    ref={chatScrollRef}
+                    data-lenis-prevent
+                    className="flex-1 overflow-y-auto px-4 sm:px-5 py-4 flex flex-col gap-3"
+                  >
+                    {messages.map((msg) => {
+                      const isUser = msg.sender === 'user';
+                      return (
+                        <div
+                          key={msg.id}
+                          className={`flex ${isUser ? 'justify-end' : 'justify-start'}`}
+                        >
+                          <div
+                            className={`max-w-[82%] px-4 py-2.5 text-[15px] leading-relaxed ${
+                              isUser
+                                ? 'rounded-[20px] rounded-br-[6px] bg-[var(--surface-inverted)] text-[var(--ink-inverted)]'
+                                : 'rounded-[20px] rounded-bl-[6px] bg-[var(--surface-card)] text-[var(--ink-primary)] border border-[var(--border-subtle)]'
+                            }`}
+                          >
+                            <p>{msg.text}</p>
+                            <div
+                              className={`mt-1 flex items-center justify-end gap-1 text-[11px] ${
+                                isUser
+                                  ? 'text-[var(--ink-inverted-muted)]'
+                                  : 'text-[var(--ink-muted)]'
+                              }`}
+                            >
+                              <span>{msg.time}</span>
+                              {isUser &&
+                                (step === 'done' ? (
+                                  <CheckCheck className="w-3.5 h-3.5" />
+                                ) : (
+                                  <Check className="w-3.5 h-3.5" />
+                                ))}
+                            </div>
+                          </div>
+                        </div>
+                      );
+                    })}
+                    {isTyping && (
+                      <div className="flex justify-start">
+                        <div className="px-4 py-3.5 rounded-[20px] rounded-bl-[6px] bg-[var(--surface-card)] border border-[var(--border-subtle)] inline-flex items-center gap-1.5">
+                          <span
+                            className="w-2 h-2 rounded-full bg-[var(--ink-muted)] animate-bounce"
+                            style={{ animationDelay: '0ms', animationDuration: '900ms' }}
+                          />
+                          <span
+                            className="w-2 h-2 rounded-full bg-[var(--ink-muted)] animate-bounce"
+                            style={{ animationDelay: '160ms', animationDuration: '900ms' }}
+                          />
+                          <span
+                            className="w-2 h-2 rounded-full bg-[var(--ink-muted)] animate-bounce"
+                            style={{ animationDelay: '320ms', animationDuration: '900ms' }}
+                          />
+                        </div>
+                      </div>
+                    )}
+                  </div>
+
+                  {/* Pill Composer */}
+                  <form
+                    onSubmit={handleSubmit}
+                    noValidate
+                    className="p-3 bg-[var(--surface-card)] border-t border-[var(--border-subtle)] flex items-center gap-2.5"
+                  >
                     <input
-                      type={step === "email" ? "email" : "text"}
+                      type="text"
+                      inputMode={step === 'email' ? 'email' : 'text'}
                       value={inputValue}
                       onChange={(e) => setInputValue(e.target.value)}
-                      onKeyDown={handleKeyDown}
-                      placeholder={getPlaceholder()}
-                      className="flex-1 px-3 sm:px-5 py-2.5 sm:py-3 rounded-full text-sm bg-background/40 border border-border/40 text-foreground placeholder:text-muted-foreground/40 focus:outline-none focus:border-foreground/20 transition-all min-h-[44px] sm:min-h-[48px] touch-manipulation"
-                      autoComplete={step === "email" ? "email" : "name"}
-                      autoCapitalize={step === "name" ? "words" : "off"}
-                      autoCorrect="off"
-                      spellCheck={step !== "email"}
+                      disabled={isTyping || step === 'sending' || step === 'done'}
+                      placeholder={isTyping ? 'Mengetik balasan...' : placeholder}
+                      className="flex-1 h-11 px-4 rounded-full bg-[var(--surface-canvas)] border border-[var(--border-subtle)] text-[14px] text-[var(--ink-primary)] placeholder:text-[var(--ink-muted)] focus:outline-none focus:border-[var(--ink-primary)] transition-colors disabled:opacity-60"
                     />
                     <button
-                      onClick={handleSend}
-                      disabled={!inputValue.trim()}
-                      className={cn(
-                        "w-11 h-11 sm:w-10 sm:h-10 rounded-full flex items-center justify-center shrink-0 transition-all cursor-pointer min-w-[44px] touch-manipulation active:scale-95",
-                        inputValue.trim()
-                          ? "bg-foreground text-background hover:bg-foreground/90"
-                          : "bg-muted/50 text-muted-foreground/40 cursor-not-allowed"
-                      )}
+                      type="submit"
+                      disabled={!inputValue.trim() || isTyping || step === 'sending' || step === 'done'}
                       aria-label="Send message"
+                      className="w-11 h-11 rounded-full shrink-0 bg-[var(--surface-inverted)] text-[var(--ink-inverted)] flex items-center justify-center hover:opacity-88 transition-opacity disabled:opacity-40 cursor-pointer"
                     >
-                      <svg
-                        width="20"
-                        height="20"
-                        viewBox="0 0 24 24"
-                        fill="currentColor"
-                      >
-                        <path d="M14.2199 21.63C13.0399 21.63 11.3699 20.8 10.0499 16.83L9.32988 14.67L7.16988 13.95C3.20988 12.63 2.37988 10.96 2.37988 9.78001C2.37988 8.61001 3.20988 6.93001 7.16988 5.60001L15.6599 2.77001C17.7799 2.06001 19.5499 2.27001 20.6399 3.35001C21.7299 4.43001 21.9399 6.21001 21.2299 8.33001L18.3999 16.82C17.0699 20.8 15.3999 21.63 14.2199 21.63ZM10.11 14.4C9.92005 14.4 9.73005 14.33 9.58005 14.18C9.29005 13.89 9.29005 13.41 9.58005 13.12L13.16 9.53C13.45 9.24 13.93 9.24 14.22 9.53C14.51 9.82 14.51 10.3 14.22 10.59L10.64 14.18C10.5 14.33 10.3 14.4 10.11 14.4Z" />
-                      </svg>
+                      <Send className="w-4 h-4" />
                     </button>
-                  </div>
-                ) : (
-                  <p className="text-[10px] text-center text-muted-foreground/50 py-2.5 italic">
-                    message delivered ✓
-                  </p>
-                )}
-              </div>
-              <div className="h-8 bg-card/60 flex items-center justify-center shrink-0">
-                <div className="w-28 h-1.5 rounded-full bg-foreground/30" />
-              </div>
+                  </form>
+                </div>
+              </motion.div>
             </div>
           </div>
         </div>

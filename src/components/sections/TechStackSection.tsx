@@ -1,111 +1,48 @@
 "use client";
 
-import React, { useRef, useEffect } from "react";
-import { cn } from "@/lib/utils";
-import gsap from "gsap";
-import { ScrollTrigger } from "gsap/ScrollTrigger";
-import type { TechStack } from "@/db/schema";
-
-gsap.registerPlugin(ScrollTrigger);
+import type { TechStack } from '@/db/schema';
 
 interface TechStackSectionProps {
   technologies: TechStack[];
 }
 
 export const TechStackSection = ({ technologies }: TechStackSectionProps) => {
-  const sectionRef = useRef<HTMLElement>(null);
-  const headerRef = useRef<HTMLDivElement>(null);
-  const gridRef = useRef<HTMLDivElement>(null);
-  const itemsRef = useRef<(HTMLDivElement | null)[]>([]);
+  if (technologies.length === 0) return null;
 
-  useEffect(() => {
-    const ctx = gsap.context(() => {
-      // Header stagger
-      gsap.fromTo(
-        headerRef.current?.children || [],
-        { y: 40, opacity: 0 },
-        {
-          y: 0,
-          opacity: 1,
-          duration: 0.8,
-          stagger: 0.15,
-          ease: "power4.out",
-          scrollTrigger: {
-            trigger: sectionRef.current,
-            start: "top 80%",
-            toggleActions: "play none none reverse",
-          },
-        }
-      );
-
-      // Grid items stagger with 3D rotation
-      itemsRef.current.forEach((item, i) => {
-        if (!item) return;
-        gsap.fromTo(
-          item,
-          { y: 60, opacity: 0, scale: 0.8, rotateX: 30 },
-          {
-            y: 0,
-            opacity: 1,
-            scale: 1,
-            rotateX: 0,
-            duration: 0.8,
-            ease: "back.out(1.4)",
-            scrollTrigger: {
-              trigger: item,
-              start: "top 90%",
-              toggleActions: "play none none reverse",
-            },
-          }
-        );
-      });
-    }, sectionRef);
-
-    return () => ctx.revert();
-  }, []);
-
-  const mainGrid = technologies.slice(0, 10);
-  const bottomGrid = technologies.slice(10);
+  const repeats = technologies.length < 10 ? 3 : 2;
+  const halfTrack = Array.from({ length: repeats }, (_, r) =>
+    technologies.map((tech) => ({ ...tech, _key: `${r}-${tech.id}` }))
+  ).flat();
 
   return (
-    <section
-      id="techstack"
-      ref={sectionRef}
-      className="relative py-24 md:py-32 overflow-hidden"
-    >
-      <div className="absolute top-0 left-0 right-0 h-px bg-gradient-to-r from-transparent via-border to-transparent" />
+    <section id="stack" className="py-20 sm:py-28 overflow-hidden">
+      <div
+        data-aos="fade-up"
+        className="max-w-[1360px] mx-auto px-5 sm:px-8 lg:px-14 mb-10 sm:mb-12"
+      >
+        <h2 className="font-display text-[36px] sm:text-[48px] lg:text-[56px] leading-[1.1] text-[var(--ink-primary)]">
+          Tech stack
+        </h2>
+      </div>
 
-      <div className="max-w-4xl mx-auto px-6">
-        <div ref={headerRef} className="text-center mb-16">
-          <h2 className="text-4xl md:text-6xl font-bold tracking-tight" style={{ fontFamily: "var(--font-display)" }}>
-            Tech Stack
-          </h2>
-          <p className="mt-4 text-sm md:text-base text-muted-foreground leading-relaxed max-w-md mx-auto">
-            Technologies I work with most confidently
-          </p>
-        </div>
-
-        <div ref={gridRef} className="flex flex-col gap-6">
-          <div className="grid grid-cols-5 gap-4">
-            {mainGrid.map((tech, index) => (
-              <TechCard
-                key={tech.id}
-                tech={tech}
-                ref={(el) => { itemsRef.current[index] = el; }}
-              />
-            ))}
-          </div>
-
-          <div className="flex flex-row justify-center gap-4">
-            {bottomGrid.map((tech, index) => (
-              <div
-                key={tech.id}
-                className="w-[calc(20%-1rem)] max-w-none"
-                ref={(el) => { itemsRef.current[index + 10] = el; }}
-              >
-                <TechCard tech={tech} />
-              </div>
-            ))}
+      {/* Full-bleed edge-to-edge background band */}
+      <div
+        data-aos="fade-up"
+        data-aos-delay="100"
+        className="w-full bg-[#0A0A0B] dark:bg-[#141418] border-y border-white/10 py-9 sm:py-12 select-none"
+      >
+        <div className="marquee-track w-full overflow-hidden">
+          <div className="flex w-max animate-marquee-left" style={{ animationDuration: '42s' }}>
+            <div className="flex items-center gap-5 pr-5 shrink-0">
+              {halfTrack.map((tech) => (
+                <TechPill key={`a-${tech._key}`} tech={tech} />
+              ))}
+            </div>
+            <div className="flex items-center gap-5 pr-5 shrink-0" aria-hidden="true">
+              {halfTrack.map((tech) => (
+                <TechPill key={`b-${tech._key}`} tech={tech} />
+              ))}
+            </div>
           </div>
         </div>
       </div>
@@ -113,18 +50,14 @@ export const TechStackSection = ({ technologies }: TechStackSectionProps) => {
   );
 };
 
-const TechCard = React.forwardRef<HTMLDivElement, { tech: TechStack }>(({ tech }, ref) => (
-  <div
-    ref={ref}
-    className="group flex flex-col items-center justify-center p-6 rounded-xl aspect-square w-full border border-border/40 bg-card/30 hover:border-foreground/20 hover:bg-card/60 hover:shadow-float transition-all duration-500 cursor-default"
-  >
-    <div
-      className="text-muted-foreground group-hover:text-foreground transition-all duration-500 group-hover:scale-110 [&_svg]:w-10 [&_svg]:h-10"
+const TechPill = ({ tech }: { tech: TechStack }) => (
+  <div className="shrink-0 inline-flex items-center gap-4 px-8 sm:px-9 py-4 sm:py-5 rounded-full bg-[#F4F4F0] text-[#0A0A0B] border border-white/20 shadow-[0_8px_24px_rgba(0,0,0,0.22)] hover:bg-white transition-colors duration-200">
+    <span
+      className="w-7 h-7 sm:w-8 sm:h-8 flex items-center justify-center text-[#0A0A0B] [&_svg]:w-7 [&_svg]:h-7 sm:[&_svg]:w-8 sm:[&_svg]:h-8"
       dangerouslySetInnerHTML={{ __html: tech.logoSvg }}
     />
-    <span className="mt-3 text-[9px] uppercase tracking-[0.2em] text-muted-foreground group-hover:text-foreground/80 transition-colors duration-500 text-center font-mono">
+    <span className="text-[18px] sm:text-[21px] font-medium tracking-tight whitespace-nowrap">
       {tech.name}
     </span>
   </div>
-));
-TechCard.displayName = 'TechCard';
+);

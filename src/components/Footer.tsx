@@ -2,31 +2,33 @@ import type { LegalPage } from '@/db/schema';
 
 interface FooterProps {
   legalPages: LegalPage[];
+  brandName?: string;
 }
 
-export const Footer = ({ legalPages }: FooterProps) => {
+export const Footer = ({ legalPages, brandName = 'Dzikri Murtadlo' }: FooterProps) => {
   const privacy = legalPages.find((p) => p.slug === 'privacy');
   const terms = legalPages.find((p) => p.slug === 'terms');
 
   return (
-    <footer className="py-6 px-6 border-t border-border">
+    <footer className="py-8 px-5 sm:px-8 lg:px-14 border-t border-[var(--border-subtle)]">
       <div
-        className="max-w-5xl mx-auto flex flex-col md:flex-row items-center justify-between gap-4"
         data-aos="fade-up"
         data-aos-offset="0"
+        className="max-w-[1360px] mx-auto flex flex-col sm:flex-row items-center justify-between gap-4 text-[14px] text-[var(--ink-muted)]"
       >
-        <div className="eyebrow">
-          © {new Date().getFullYear()} All rights reserved.
-        </div>
+        <span>
+          © {new Date().getFullYear()} {brandName}. All rights reserved.
+        </span>
+
         <div className="flex items-center gap-6">
           {privacy && (
             <a
               href={privacy.url}
               target="_blank"
               rel="noopener noreferrer"
-              className="eyebrow hover:text-foreground transition-colors"
+              className="hover:text-[var(--ink-primary)] transition-colors"
             >
-              {privacy.title || 'Privacy'}
+              {privacy.title || 'Privacy Policy'}
             </a>
           )}
           {terms && (
@@ -34,9 +36,9 @@ export const Footer = ({ legalPages }: FooterProps) => {
               href={terms.url}
               target="_blank"
               rel="noopener noreferrer"
-              className="eyebrow hover:text-foreground transition-colors"
+              className="hover:text-[var(--ink-primary)] transition-colors"
             >
-              {terms.title || 'Terms'}
+              {terms.title || 'Terms of Service'}
             </a>
           )}
         </div>
