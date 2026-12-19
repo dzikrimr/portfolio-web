@@ -190,6 +190,7 @@ export const DynamicIslandNav = ({ brandName }: DynamicIslandNavProps) => {
 
   // Load YouTube IFrame API & mount native Playlist Player
   useEffect(() => {
+    if (!YOUTUBE_PLAYLIST_ID) return;
     let destroyed = false;
 
     const initPlayer = () => {
