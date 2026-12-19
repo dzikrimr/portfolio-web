@@ -242,32 +242,25 @@ const Medal3DItem = ({
     };
   }, [faceTexture, ribbonLeftTex, ribbonRightTex]);
 
-  // Responsive layout: single cascading row on desktop/tablet, spacious 2-tier staggered layout on narrow mobile!
+  // Responsive layout: cascading row on desktop/tablet, single zig-zag row (distinct X per medal) on narrow mobile
   const isNarrow = viewport.width < 4.6 && total > 3;
   const radius = isNarrow
     ? info.isWinner
-      ? 0.43
-      : 0.37
+      ? 0.34
+      : 0.3
     : info.isWinner
       ? 0.54
       : 0.45;
-  const maxRadius = isNarrow ? 0.45 : 0.58;
+  const maxRadius = isNarrow ? 0.36 : 0.58;
 
   let xPos = 0;
   let restY = 0;
   if (isNarrow) {
-    const topCount = Math.ceil(total / 2);
-    const isTopRow = index < topCount;
-    const rowCols = isTopRow ? topCount : total - topCount;
-    const colIdx = isTopRow ? index : index - topCount;
-    const usableW = Math.max(1.8, viewport.width - maxRadius * 2.6);
-    xPos =
-      rowCols <= 1
-        ? 0
-        : -usableW / 2 + (colIdx / (rowCols - 1)) * usableW;
-    const rowBaseY = isTopRow ? 0.68 : -0.78;
-    const microStagger = (colIdx % 2 === 0 ? 0.14 : -0.12);
-    restY = rowBaseY + microStagger;
+    // Every medal gets its own X so no ribbon ever passes through another medal,
+    // and neighbours alternate between a high and a low drop so medals never touch.
+    const usableW = Math.max(1.8, viewport.width - maxRadius * 2.9);
+    xPos = total <= 1 ? 0 : -usableW / 2 + (index / (total - 1)) * usableW;
+    restY = index % 2 === 0 ? 0.62 : -0.78;
   } else {
     const usableWidth = Math.max(2.0, viewport.width - maxRadius * 3.4);
     xPos =
@@ -332,8 +325,8 @@ const Medal3DItem = ({
       ? '#484854'
       : '#B6B6AE';
 
-  const strapW = info.isWinner ? 0.19 : 0.16;
-  const strapAngle = 0.11;
+  const strapW = isNarrow ? 0.12 : info.isWinner ? 0.19 : 0.16;
+  const strapAngle = isNarrow ? 0.05 : 0.11;
 
   useFrame((_, delta) => {
     const dt = Math.min(delta, 0.04);

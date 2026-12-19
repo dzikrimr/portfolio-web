@@ -288,7 +288,7 @@ export const ContactSection = ({ settings }: ContactSectionProps) => {
           {/* Outer Super-Rounded iPhone Frame */}
           <div className="rounded-[48px] sm:rounded-[62px] lg:rounded-[70px] p-3 sm:p-4 bg-[var(--iphone-bezel)] shadow-[0_32px_90px_rgba(0,0,0,0.28)] border border-white/10">
             {/* Inner Screen — Authentic iPhone Wake-Up Sequence */}
-            <div className="relative rounded-[38px] sm:rounded-[50px] lg:rounded-[56px] bg-[var(--iphone-screen)] text-[var(--ink-primary)] overflow-hidden px-5 pb-6 pt-14 sm:px-10 sm:pb-10 sm:pt-16 lg:pl-16 lg:pr-10 lg:py-10 min-h-[440px] flex items-center">
+            <div className="relative rounded-[38px] sm:rounded-[50px] lg:rounded-[56px] bg-[var(--iphone-screen)] text-[var(--ink-primary)] overflow-hidden px-4 pb-4 pt-[52px] sm:px-10 sm:pb-10 sm:pt-16 lg:pl-16 lg:pr-10 lg:py-10 lg:min-h-[440px] flex items-center">
               {/* Screen-Off OLED Black Veil that smoothly powers on when scrolling into #contact */}
               <motion.div
                 aria-hidden="true"
@@ -342,34 +342,34 @@ export const ContactSection = ({ settings }: ContactSectionProps) => {
                   filter: screenAwake ? 'brightness(1)' : 'brightness(0.1)',
                 }}
                 transition={{ duration: 1.0, delay: 0.06, ease: [0.22, 1, 0.36, 1] }}
-                className="w-full grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-10 items-center"
+                className="w-full grid grid-cols-1 lg:grid-cols-12 gap-4 sm:gap-8 lg:gap-10 items-center"
               >
                 {/* Left Column: Say hello. + Email + 3 Social Circles */}
-                <div className="lg:col-span-5 flex flex-col items-start justify-between gap-6">
+                <div className="lg:col-span-5 flex flex-col items-start justify-between gap-2.5 sm:gap-6">
                   <div>
-                    <h2 className="font-display text-[44px] sm:text-[56px] leading-[1.05] text-[var(--ink-primary)]">
+                    <h2 className="font-display text-[34px] sm:text-[56px] leading-[1.05] text-[var(--ink-primary)]">
                       Say hello.
                     </h2>
-                    <p className="mt-4 text-[16px] leading-[1.65] text-[var(--ink-secondary)]">
+                    <p className="hidden sm:block mt-4 text-[16px] leading-[1.65] text-[var(--ink-secondary)]">
                       Open for engineering roles, freelance builds, or technical collaborations.
                     </p>
                   </div>
 
                   <a
                     href={mailHref}
-                    className="text-[16px] font-medium text-[var(--ink-primary)] underline underline-offset-4 decoration-[var(--border-strong)] hover:decoration-[var(--ink-primary)] transition-colors break-all"
+                    className="text-[14px] sm:text-[16px] font-medium text-[var(--ink-primary)] underline underline-offset-4 decoration-[var(--border-strong)] hover:decoration-[var(--ink-primary)] transition-colors break-all"
                   >
                     {displayEmail}
                   </a>
 
-                  <div className="flex items-center gap-3 pt-1">
+                  <div className="flex items-center gap-2.5 sm:gap-3 sm:pt-1">
                     {settings.githubUrl && settings.githubUrl !== '#' && (
                       <a
                         href={settings.githubUrl}
                         target="_blank"
                         rel="noopener noreferrer"
                         aria-label="GitHub"
-                        className="w-12 h-12 rounded-full bg-[var(--surface-elevated)] hover:bg-[var(--surface-inverted)] hover:text-[var(--ink-inverted)] text-[var(--ink-primary)] border border-[var(--border-subtle)] flex items-center justify-center transition-colors"
+                        className="w-10 h-10 sm:w-12 sm:h-12 rounded-full bg-[var(--surface-elevated)] hover:bg-[var(--surface-inverted)] hover:text-[var(--ink-inverted)] text-[var(--ink-primary)] border border-[var(--border-subtle)] flex items-center justify-center transition-colors"
                       >
                         <Github className="w-5 h-5" />
                       </a>
@@ -380,7 +380,7 @@ export const ContactSection = ({ settings }: ContactSectionProps) => {
                         target="_blank"
                         rel="noopener noreferrer"
                         aria-label="LinkedIn"
-                        className="w-12 h-12 rounded-full bg-[var(--surface-elevated)] hover:bg-[var(--surface-inverted)] hover:text-[var(--ink-inverted)] text-[var(--ink-primary)] border border-[var(--border-subtle)] flex items-center justify-center transition-colors"
+                        className="w-10 h-10 sm:w-12 sm:h-12 rounded-full bg-[var(--surface-elevated)] hover:bg-[var(--surface-inverted)] hover:text-[var(--ink-inverted)] text-[var(--ink-primary)] border border-[var(--border-subtle)] flex items-center justify-center transition-colors"
                       >
                         <Linkedin className="w-5 h-5" />
                       </a>
@@ -388,7 +388,7 @@ export const ContactSection = ({ settings }: ContactSectionProps) => {
                     <a
                       href={mailHref}
                       aria-label="Email"
-                      className="w-12 h-12 rounded-full bg-[var(--surface-elevated)] hover:bg-[var(--surface-inverted)] hover:text-[var(--ink-inverted)] text-[var(--ink-primary)] border border-[var(--border-subtle)] flex items-center justify-center transition-colors"
+                      className="w-10 h-10 sm:w-12 sm:h-12 rounded-full bg-[var(--surface-elevated)] hover:bg-[var(--surface-inverted)] hover:text-[var(--ink-inverted)] text-[var(--ink-primary)] border border-[var(--border-subtle)] flex items-center justify-center transition-colors"
                     >
                       <Mail className="w-5 h-5" />
                     </a>
@@ -396,7 +396,7 @@ export const ContactSection = ({ settings }: ContactSectionProps) => {
                 </div>
 
                 {/* Right Column: Monochrome WhatsApp Chatroom */}
-                <div className="lg:col-span-7 rounded-[28px] bg-[var(--surface-canvas)] border border-[var(--border-subtle)] overflow-hidden flex flex-col h-[360px] sm:h-[390px]">
+                <div className="lg:col-span-7 rounded-[28px] bg-[var(--surface-canvas)] border border-[var(--border-subtle)] overflow-hidden flex flex-col h-[286px] sm:h-[390px]">
                   {/* Chat Header with Template User Avatar */}
                   <div className="px-5 py-3.5 bg-[var(--surface-card)] border-b border-[var(--border-subtle)] flex items-center justify-between gap-3">
                     <div className="flex items-center gap-3 min-w-0">
