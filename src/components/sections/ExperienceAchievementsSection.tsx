@@ -66,9 +66,10 @@ export const ExperienceAchievementsSection = ({
   const [expEntered, setExpEntered] = useState<boolean>(false);
   const expColRef = useRef<HTMLDivElement>(null);
 
-  // Medal Option 3: Hovered medal preview caption + scroll entrance jolt trigger
+  // Medal Option 3: Hovered medal preview caption + scroll entrance jolt trigger + near-viewport lazy WebGL mount
   const [hoveredAchIdx, setHoveredAchIdx] = useState<number>(0);
   const [medalsEntered, setMedalsEntered] = useState<boolean>(false);
+  const [medalsNearViewport, setMedalsNearViewport] = useState<boolean>(false);
   const achievementsColRef = useRef<HTMLDivElement>(null);
 
   // Drawers
@@ -101,6 +102,22 @@ export const ExperienceAchievementsSection = ({
     observer.observe(el);
     return () => observer.disconnect();
   }, [expEntered]);
+
+  useEffect(() => {
+    const el = achievementsColRef.current;
+    if (!el || medalsNearViewport) return;
+    const nearObserver = new IntersectionObserver(
+      (entries) => {
+        if (entries[0]?.isIntersecting) {
+          setMedalsNearViewport(true);
+          nearObserver.disconnect();
+        }
+      },
+      { rootMargin: '650px 0px' }
+    );
+    nearObserver.observe(el);
+    return () => nearObserver.disconnect();
+  }, [medalsNearViewport]);
 
   useEffect(() => {
     const el = achievementsColRef.current;
@@ -326,31 +343,35 @@ export const ExperienceAchievementsSection = ({
             >
               {achievements.length > 0 && (
                 <>
-                  {/* Base 3D Medal Rack (stays at z-10, BELOW the z-70 blur scrim so sibling medals genuinely blur!) */}
-                  <div data-aos="fade-up" data-aos-delay="140" className="relative z-10">
-                    <MedalRack3D
-                      achievements={achievements}
-                      hideIndex={selectedAchIndex}
-                      entranceTrigger={medalsEntered}
-                      onHover={(idx) => setHoveredAchIdx(idx)}
-                      onSelect={(idx) => setSelectedAchIndex(idx)}
-                    />
+                  {/* Base 3D Medal Rack (lazy-mounted when near viewport so WebGL never blocks intro card flip!) */}
+                  <div data-aos="fade-up" data-aos-delay="140" className="relative z-10 min-h-[390px] sm:min-h-[420px]">
+                    {medalsNearViewport && (
+                      <MedalRack3D
+                        achievements={achievements}
+                        hideIndex={selectedAchIndex}
+                        entranceTrigger={medalsEntered}
+                        onHover={(idx) => setHoveredAchIdx(idx)}
+                        onSelect={(idx) => setSelectedAchIndex(idx)}
+                      />
+                    )}
                   </div>
 
-                  {/* Pre-warmed Spotlight 3D Medal Layer (stays mounted on GPU so swap is 0ms instant, zero flicker!) */}
-                  <div
-                    className={`absolute top-0 inset-x-0 z-[75] pointer-events-none [&_*]:!pointer-events-none ${
-                      selectedAchIndex !== null ? 'opacity-100 visible' : 'opacity-0 invisible'
-                    }`}
-                  >
-                    <MedalRack3D
-                      achievements={achievements}
-                      onlyIndex={selectedAchIndex ?? -1}
-                      active={selectedAchIndex !== null}
-                      onHover={(idx) => setHoveredAchIdx(idx)}
-                      onSelect={(idx) => setSelectedAchIndex(idx)}
-                    />
-                  </div>
+                  {/* Pre-warmed Spotlight 3D Medal Layer (mounts alongside base rack once near viewport) */}
+                  {medalsNearViewport && (
+                    <div
+                      className={`absolute top-0 inset-x-0 z-[75] pointer-events-none [&_*]:!pointer-events-none ${
+                        selectedAchIndex !== null ? 'opacity-100 visible' : 'opacity-0 invisible'
+                      }`}
+                    >
+                      <MedalRack3D
+                        achievements={achievements}
+                        onlyIndex={selectedAchIndex ?? -1}
+                        active={selectedAchIndex !== null}
+                        onHover={(idx) => setHoveredAchIdx(idx)}
+                        onSelect={(idx) => setSelectedAchIndex(idx)}
+                      />
+                    </div>
+                  )}
 
                   {/* Interactive Hover/Selected Caption Pill */}
                   {previewAch && (

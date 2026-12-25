@@ -21,6 +21,7 @@ export const IntroAnimation = ({
   const bgRef = useRef<HTMLDivElement>(null);
   const cardWrapRef = useRef<HTMLDivElement>(null);
   const cardInnerRef = useRef<HTMLDivElement>(null);
+  const imgRef = useRef<HTMLImageElement>(null);
 
   useEffect(() => {
     const prefersReduced =
@@ -36,8 +37,13 @@ export const IntroAnimation = ({
     window.scrollTo(0, 0);
     document.body.style.overflow = 'hidden';
 
+    let cancelled = false;
     let ctx: gsap.Context | null = null;
-    const rafId = requestAnimationFrame(() => {
+    let raf1 = 0;
+    let raf2 = 0;
+
+    const startTimeline = () => {
+      if (cancelled) return;
       const cardEl = cardWrapRef.current;
       const innerEl = cardInnerRef.current;
       const bgEl = bgRef.current;
@@ -68,6 +74,7 @@ export const IntroAnimation = ({
 
       ctx = gsap.context(() => {
         const tl = gsap.timeline({
+          defaults: { force3D: true },
           onComplete: () => {
             document.body.style.overflow = '';
             setVisible(false);
@@ -77,13 +84,13 @@ export const IntroAnimation = ({
 
         tl.fromTo(
           cardEl,
-          { scale: 0.88, opacity: 0, y: 20 },
-          { scale: 1, opacity: 1, y: 0, duration: 0.5, ease: 'power3.out' }
+          { scale: 0.9, opacity: 0, y: 18 },
+          { scale: 1, opacity: 1, y: 0, duration: 0.48, ease: 'power3.out' }
         )
           .to(innerEl, {
             rotateY: 180,
-            duration: 0.68,
-            ease: 'power3.inOut',
+            duration: 0.66,
+            ease: 'power2.inOut',
           })
           .to(
             cardEl,
@@ -92,34 +99,53 @@ export const IntroAnimation = ({
               y: dy,
               scaleX,
               scaleY,
-              duration: 0.65,
+              duration: 0.62,
               ease: 'power3.inOut',
             },
-            '-=0.18'
+            '-=0.14'
           )
           .to(
             bgEl,
             {
               opacity: 0,
-              duration: 0.48,
+              duration: 0.44,
               ease: 'power2.out',
             },
-            '-=0.38'
+            '-=0.36'
           )
           .to(
             overlayRef.current,
             {
               opacity: 0,
-              duration: 0.22,
+              duration: 0.2,
               ease: 'power1.out',
             },
-            '-=0.05'
+            '-=0.04'
           );
       }, overlayRef);
+    };
+
+    // Pre-decode portrait image (capped at 160ms) + wait 2 frames so hydration & layout settle before flipping
+    const imgEl = imgRef.current;
+    const decodePromise =
+      imgEl && typeof imgEl.decode === 'function'
+        ? Promise.race([
+            imgEl.decode().catch(() => undefined),
+            new Promise<void>((r) => setTimeout(r, 160)),
+          ])
+        : Promise.resolve();
+
+    decodePromise.then(() => {
+      if (cancelled) return;
+      raf1 = requestAnimationFrame(() => {
+        raf2 = requestAnimationFrame(startTimeline);
+      });
     });
 
     return () => {
-      cancelAnimationFrame(rafId);
+      cancelled = true;
+      cancelAnimationFrame(raf1);
+      cancelAnimationFrame(raf2);
       document.body.style.overflow = '';
       ctx?.revert();
     };
@@ -132,29 +158,33 @@ export const IntroAnimation = ({
   return (
     <div
       ref={overlayRef}
-      className="fixed inset-0 z-[100] flex items-center justify-center pointer-events-none"
+      className="fixed inset-0 z-[100] flex items-center justify-center pointer-events-none will-change-[opacity]"
       aria-hidden="true"
     >
       {/* Separate backdrop so the hero behind reveals while the card settles into exact position */}
       <div
         ref={bgRef}
-        className="absolute inset-0 bg-[var(--surface-canvas)]"
+        className="absolute inset-0 bg-[var(--surface-canvas)] will-change-[opacity]"
       />
 
       <div
         ref={cardWrapRef}
-        className="relative z-10 w-[235px] h-[320px] sm:w-[285px] sm:h-[385px]"
-        style={{ perspective: '1200px' }}
+        className="relative z-10 w-[235px] h-[320px] sm:w-[285px] sm:h-[385px] will-change-transform"
+        style={{ perspective: '1200px', opacity: 0 }}
       >
         <div
           ref={cardInnerRef}
-          className="relative w-full h-full"
+          className="relative w-full h-full will-change-transform"
           style={{ transformStyle: 'preserve-3d' }}
         >
           {/* Front: Minimal Monochrome Brand Card with dspace Ring Logo */}
           <div
-            className="absolute inset-0 rounded-[36px] bg-[#0A0A0B] border border-white/10 shadow-2xl flex flex-col items-center justify-center gap-5 px-6 text-center text-white"
-            style={{ backfaceVisibility: 'hidden' }}
+            className="absolute inset-0 rounded-[36px] bg-[#0A0A0B] border border-white/10 shadow-xl flex flex-col items-center justify-center gap-5 px-6 text-center text-white"
+            style={{
+              backfaceVisibility: 'hidden',
+              WebkitBackfaceVisibility: 'hidden',
+              transform: 'translateZ(1px)',
+            }}
           >
             <BrandLogo className="w-20 h-20" surfaceColor="#0A0A0B" />
             <span className="font-display text-xl tracking-tight text-white">
@@ -164,16 +194,20 @@ export const IntroAnimation = ({
 
           {/* Back: Portrait Reveal matching Hero card proportions */}
           <div
-            className="absolute inset-0 rounded-[36px] overflow-hidden bg-[#141417] border border-[var(--border-strong)] shadow-[0_28px_70px_rgba(0,0,0,0.22)]"
+            className="absolute inset-0 rounded-[36px] overflow-hidden bg-[#141417] border border-[var(--border-strong)] shadow-xl"
             style={{
               backfaceVisibility: 'hidden',
-              transform: 'rotateY(180deg)',
+              WebkitBackfaceVisibility: 'hidden',
+              transform: 'rotateY(180deg) translateZ(1px)',
             }}
           >
             <img
+              ref={imgRef}
               src={imgSrc}
               alt={fullName}
-              className="w-full h-full object-cover grayscale contrast-110"
+              decoding="sync"
+              fetchPriority="high"
+              className="w-full h-full object-cover"
             />
           </div>
         </div>
