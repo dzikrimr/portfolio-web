@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState } from 'react';
 import dynamic from 'next/dynamic';
-import { AnimatePresence, motion } from 'motion/react';
+import { AnimatePresence, motion, useDragControls } from 'motion/react';
 import {
   ArrowUpRight,
   ChevronLeft,
@@ -74,6 +74,17 @@ export const ExperienceAchievementsSection = ({
   // Drawers
   const [selectedExpIndex, setSelectedExpIndex] = useState<number | null>(null);
   const [selectedAchIndex, setSelectedAchIndex] = useState<number | null>(null);
+  const [isMobile, setIsMobile] = useState<boolean>(false);
+  const expDragControls = useDragControls();
+  const achDragControls = useDragControls();
+
+  useEffect(() => {
+    const mq = window.matchMedia('(max-width: 639px)');
+    const sync = () => setIsMobile(mq.matches);
+    sync();
+    mq.addEventListener('change', sync);
+    return () => mq.removeEventListener('change', sync);
+  }, []);
 
   useEffect(() => {
     const el = expColRef.current;
@@ -387,20 +398,42 @@ export const ExperienceAchievementsSection = ({
         )}
       </AnimatePresence>
 
-      {/* FLOATING RIGHT-SIDE CURVED DRAWER (Experience Detail — slides in/out from right edge) */}
+      {/* EXPERIENCE DETAIL — Draggable Bottom Sheet on mobile, Floating Right-Side Drawer on desktop */}
       <AnimatePresence>
         {selectedExp && selectedExpIndex !== null && (
           <motion.aside
             key="exp-drawer"
-            initial={{ x: '110%', opacity: 0.7 }}
-            animate={{ x: 0, opacity: 1 }}
-            exit={{ x: '110%', opacity: 0.7 }}
+            initial={isMobile ? { y: '100%', x: 0, opacity: 1 } : { x: '110%', y: 0, opacity: 0.7 }}
+            animate={{ x: 0, y: 0, opacity: 1 }}
+            exit={isMobile ? { y: '100%', x: 0, opacity: 1 } : { x: '110%', y: 0, opacity: 0.7 }}
             transition={DRAWER_TRANSITION}
+            drag={isMobile ? 'y' : false}
+            dragControls={expDragControls}
+            dragListener={false}
+            dragConstraints={{ top: 0, bottom: 0 }}
+            dragElastic={{ top: 0.04, bottom: 0.6 }}
+            onDragEnd={(_, info) => {
+              if (isMobile && (info.offset.y > 100 || info.velocity.y > 480)) {
+                setSelectedExpIndex(null);
+              }
+            }}
             data-lenis-prevent
             onClick={(e) => e.stopPropagation()}
-            className="fixed top-[76px] right-3 bottom-3 sm:top-6 sm:right-6 sm:bottom-6 z-[85] w-[calc(100vw-24px)] sm:w-[540px] overflow-y-auto rounded-[30px] sm:rounded-[34px] bg-[var(--surface-card)] text-[var(--ink-primary)] border border-[var(--border-subtle)] shadow-[0_32px_90px_rgba(0,0,0,0.4)] p-5 sm:p-8 flex flex-col justify-between gap-6"
+            className="fixed inset-x-0 bottom-0 sm:inset-x-auto sm:top-6 sm:right-6 sm:bottom-6 z-[85] w-full sm:w-[540px] max-h-[86dvh] sm:max-h-none flex flex-col overflow-hidden rounded-t-[32px] rounded-b-none sm:rounded-[34px] bg-[var(--surface-card)] text-[var(--ink-primary)] border-t sm:border border-[var(--border-subtle)] shadow-[0_32px_90px_rgba(0,0,0,0.4)]"
           >
-            <div className="flex flex-col gap-5">
+            {/* Mobile Top Drag Handle */}
+            <div
+              onPointerDown={(e) => isMobile && expDragControls.start(e)}
+              className="sm:hidden shrink-0 pt-3 pb-2 flex items-center justify-center touch-none cursor-grab active:cursor-grabbing select-none"
+            >
+              <span className="w-11 h-1.5 rounded-full bg-[var(--ink-muted)]/35" />
+            </div>
+
+            <div
+              data-lenis-prevent
+              className="flex-1 min-h-0 overflow-y-auto overscroll-contain px-5 pb-6 pt-2 sm:p-8 flex flex-col justify-between gap-6"
+            >
+              <div className="flex flex-col gap-5">
               <div className="flex items-start justify-between gap-4">
                 <div>
                   <h3 className="font-display text-[30px] sm:text-[34px] leading-[1.15]">
@@ -497,24 +530,47 @@ export const ExperienceAchievementsSection = ({
                 </div>
               </div>
             )}
+            </div>
           </motion.aside>
         )}
       </AnimatePresence>
 
-      {/* FLOATING LEFT-SIDE CURVED DRAWER (Achievement Detail & Photo — slides in/out from left edge) */}
+      {/* ACHIEVEMENT DETAIL — Draggable Bottom Sheet on mobile, Floating Left-Side Drawer on desktop */}
       <AnimatePresence>
         {selectedAch && selectedAchIndex !== null && (
           <motion.aside
             key="ach-drawer"
-            initial={{ x: '-110%', opacity: 0.7 }}
-            animate={{ x: 0, opacity: 1 }}
-            exit={{ x: '-110%', opacity: 0.7 }}
+            initial={isMobile ? { y: '100%', x: 0, opacity: 1 } : { x: '-110%', y: 0, opacity: 0.7 }}
+            animate={{ x: 0, y: 0, opacity: 1 }}
+            exit={isMobile ? { y: '100%', x: 0, opacity: 1 } : { x: '-110%', y: 0, opacity: 0.7 }}
             transition={DRAWER_TRANSITION}
+            drag={isMobile ? 'y' : false}
+            dragControls={achDragControls}
+            dragListener={false}
+            dragConstraints={{ top: 0, bottom: 0 }}
+            dragElastic={{ top: 0.04, bottom: 0.6 }}
+            onDragEnd={(_, info) => {
+              if (isMobile && (info.offset.y > 100 || info.velocity.y > 480)) {
+                setSelectedAchIndex(null);
+              }
+            }}
             data-lenis-prevent
             onClick={(e) => e.stopPropagation()}
-            className="fixed top-[76px] left-3 bottom-3 sm:top-6 sm:left-6 sm:bottom-6 z-[85] w-[calc(100vw-24px)] sm:w-[540px] overflow-y-auto rounded-[30px] sm:rounded-[34px] bg-[var(--surface-card)] text-[var(--ink-primary)] border border-[var(--border-subtle)] shadow-[0_32px_90px_rgba(0,0,0,0.4)] p-5 sm:p-8 flex flex-col justify-between gap-6"
+            className="fixed inset-x-0 bottom-0 sm:inset-x-auto sm:top-6 sm:left-6 sm:bottom-6 z-[85] w-full sm:w-[540px] max-h-[86dvh] sm:max-h-none flex flex-col overflow-hidden rounded-t-[32px] rounded-b-none sm:rounded-[34px] bg-[var(--surface-card)] text-[var(--ink-primary)] border-t sm:border border-[var(--border-subtle)] shadow-[0_32px_90px_rgba(0,0,0,0.4)]"
           >
-            <div className="flex flex-col gap-5">
+            {/* Mobile Top Drag Handle */}
+            <div
+              onPointerDown={(e) => isMobile && achDragControls.start(e)}
+              className="sm:hidden shrink-0 pt-3 pb-2 flex items-center justify-center touch-none cursor-grab active:cursor-grabbing select-none"
+            >
+              <span className="w-11 h-1.5 rounded-full bg-[var(--ink-muted)]/35" />
+            </div>
+
+            <div
+              data-lenis-prevent
+              className="flex-1 min-h-0 overflow-y-auto overscroll-contain px-5 pb-6 pt-2 sm:p-8 flex flex-col justify-between gap-6"
+            >
+              <div className="flex flex-col gap-5">
               <div className="flex items-start justify-between gap-4">
                 <div>
                   <h3 className="font-display text-[30px] sm:text-[34px] leading-[1.15]">
@@ -588,6 +644,7 @@ export const ExperienceAchievementsSection = ({
                 </div>
               </div>
             )}
+            </div>
           </motion.aside>
         )}
       </AnimatePresence>

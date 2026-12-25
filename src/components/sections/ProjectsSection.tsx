@@ -2,7 +2,7 @@
 
 import { useEffect, useMemo, useRef, useState } from 'react';
 import Link from 'next/link';
-import { AnimatePresence, motion } from 'motion/react';
+import { AnimatePresence, motion, useDragControls } from 'motion/react';
 import {
   ArrowUpRight,
   ChevronLeft,
@@ -61,6 +61,16 @@ export const ProjectsSection = ({ projects }: ProjectsSectionProps) => {
 
   const [selectedProject, setSelectedProject] = useState<Project | null>(null);
   const [imageIdx, setImageIdx] = useState<number>(0);
+  const [isMobile, setIsMobile] = useState<boolean>(false);
+  const sheetDragControls = useDragControls();
+
+  useEffect(() => {
+    const mq = window.matchMedia('(max-width: 639px)');
+    const sync = () => setIsMobile(mq.matches);
+    sync();
+    mq.addEventListener('change', sync);
+    return () => mq.removeEventListener('change', sync);
+  }, []);
 
   // Distribute all DB projects across 3 staggered horizontal rows
   const rows = useMemo(() => {
@@ -286,7 +296,7 @@ export const ProjectsSection = ({ projects }: ProjectsSectionProps) => {
         </div>
       </section>
 
-      {/* Floating Bottom-Up Wide 2-Column Sheet Popup — Slides smoothly from/to bottom, clears Dynamic Island */}
+      {/* Project Detail — Native Draggable Bottom Sheet on mobile, Floating Wide 2-Col Sheet on desktop */}
       <AnimatePresence>
         {selectedProject && (
           <motion.div
@@ -295,30 +305,52 @@ export const ProjectsSection = ({ projects }: ProjectsSectionProps) => {
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
             transition={{ duration: 0.24 }}
-            className="fixed inset-0 z-[80] flex items-end justify-center px-3 pb-3 pt-[82px] sm:p-6 bg-black/50 backdrop-blur-md"
+            className="fixed inset-0 z-[80] flex items-end justify-center p-0 sm:p-6 bg-black/50 backdrop-blur-md"
             onClick={() => setSelectedProject(null)}
           >
             <motion.div
               key="project-sheet"
-              initial={{ y: '108%', opacity: 0.7 }}
+              initial={{ y: '100%', opacity: isMobile ? 1 : 0.7 }}
               animate={{ y: 0, opacity: 1 }}
-              exit={{ y: '108%', opacity: 0.7 }}
+              exit={{ y: '100%', opacity: isMobile ? 1 : 0.7 }}
               transition={SHEET_TRANSITION}
+              drag={isMobile ? 'y' : false}
+              dragControls={sheetDragControls}
+              dragListener={false}
+              dragConstraints={{ top: 0, bottom: 0 }}
+              dragElastic={{ top: 0.04, bottom: 0.6 }}
+              onDragEnd={(_, info) => {
+                if (isMobile && (info.offset.y > 100 || info.velocity.y > 480)) {
+                  setSelectedProject(null);
+                }
+              }}
               data-lenis-prevent
               onClick={(e) => e.stopPropagation()}
-              className="relative w-full max-w-[1120px] max-h-[calc(100dvh-100px)] sm:max-h-[82vh] overflow-y-auto rounded-[30px] sm:rounded-[40px] bg-[var(--surface-card)] text-[var(--ink-primary)] border border-[var(--border-subtle)] shadow-[0_32px_90px_rgba(0,0,0,0.45)] p-5 sm:p-10"
+              className="relative w-full max-w-[1120px] max-h-[86dvh] sm:max-h-[82vh] flex flex-col overflow-hidden rounded-t-[32px] rounded-b-none sm:rounded-[40px] bg-[var(--surface-card)] text-[var(--ink-primary)] border-t sm:border border-[var(--border-subtle)] shadow-[0_32px_90px_rgba(0,0,0,0.45)]"
             >
+              {/* Mobile Top Drag Handle (grab anywhere on this bar to pull down & dismiss) */}
+              <div
+                onPointerDown={(e) => isMobile && sheetDragControls.start(e)}
+                className="sm:hidden shrink-0 pt-3 pb-2 flex items-center justify-center touch-none cursor-grab active:cursor-grabbing select-none"
+              >
+                <span className="w-11 h-1.5 rounded-full bg-[var(--ink-muted)]/35" />
+              </div>
+
               {/* Top-Right Close Button */}
               <button
                 type="button"
                 onClick={() => setSelectedProject(null)}
                 aria-label="Close project details"
-                className="absolute top-5 right-5 sm:top-7 sm:right-7 z-10 w-11 h-11 rounded-full bg-[var(--surface-elevated)] hover:bg-[var(--surface-inverted)] hover:text-[var(--ink-inverted)] text-[var(--ink-primary)] flex items-center justify-center transition-colors cursor-pointer"
+                className="absolute top-3.5 right-4 sm:top-7 sm:right-7 z-20 w-10 h-10 sm:w-11 sm:h-11 rounded-full bg-[var(--surface-elevated)] hover:bg-[var(--surface-inverted)] hover:text-[var(--ink-inverted)] text-[var(--ink-primary)] flex items-center justify-center transition-colors cursor-pointer"
               >
                 <X className="w-5 h-5" />
               </button>
 
-              <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-10 items-start">
+              <div
+                data-lenis-prevent
+                className="flex-1 min-h-0 overflow-y-auto overscroll-contain px-5 pb-7 pt-2 sm:p-10"
+              >
+                <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-10 items-start">
                 {/* Left Column: Multi-Photo Gallery */}
                 <div className="lg:col-span-7 flex flex-col gap-4">
                   {selectedProject.images && selectedProject.images.length > 0 ? (
@@ -446,6 +478,7 @@ export const ProjectsSection = ({ projects }: ProjectsSectionProps) => {
                       </Link>
                     )}
                   </div>
+                </div>
                 </div>
               </div>
             </motion.div>
