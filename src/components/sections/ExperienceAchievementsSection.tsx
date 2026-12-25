@@ -376,11 +376,11 @@ export const ExperienceAchievementsSection = ({
                     )}
                   </div>
 
-                  {/* Pre-warmed Spotlight 3D Medal Layer (mounts alongside base rack once near viewport) */}
+                  {/* Pre-warmed Spotlight 3D Medal Layer (never use visibility:hidden so WebGL canvas always stays sized & ready) */}
                   {medalsNearViewport && (
                     <div
-                      className={`absolute top-0 inset-x-0 z-[75] pointer-events-none [&_*]:!pointer-events-none ${
-                        selectedAchIndex !== null ? 'opacity-100 visible' : 'opacity-0 invisible'
+                      className={`absolute top-0 inset-x-0 z-[75] pointer-events-none [&_*]:!pointer-events-none transition-opacity duration-150 ${
+                        selectedAchIndex !== null ? 'opacity-100' : 'opacity-0'
                       }`}
                     >
                       <MedalRack3D
