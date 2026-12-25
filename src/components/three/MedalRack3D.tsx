@@ -277,8 +277,11 @@ const Medal3DItem = ({
   // Lift-and-drop spring-damper physics (ZERO idle floating!)
   const lastTriggerRef = useRef<number>(0);
   const hasEnteredRef = useRef<boolean>(false);
+  const needsStaggerDrop = entranceTrigger !== undefined;
+  const releasedRef = useRef<boolean>(!needsStaggerDrop);
+  const startDropY = Math.min(2.4, Math.max(1.4, topAnchorY - restY + 0.2));
   const phys = useRef({
-    yOffset: 0,
+    yOffset: needsStaggerDrop ? startDropY : 0,
     vy: 0,
     xOffset: 0,
     vx: 0,
@@ -290,24 +293,25 @@ const Medal3DItem = ({
     vRotY: 0,
   });
 
-  // Trigger a staggered 3D entrance drop/jolt wave once when the section scrolls into view
+  // Release medals one by one from the top edge like dropping them from your hand
   useEffect(() => {
     if (!entranceTrigger || hasEnteredRef.current) return;
     hasEnteredRef.current = true;
 
     const timer = setTimeout(() => {
+      releasedRef.current = true;
       const p = phys.current;
       const sideSign = index % 2 === 0 ? 1 : -1;
-      p.yOffset = 0.24;
+      p.yOffset = startDropY;
       p.vy = -1.6;
-      p.vx = sideSign * 0.42;
-      p.vRotZ = sideSign * 1.8;
-      p.vRotX = -2.1;
-      p.vRotY = sideSign * 2.8;
-    }, index * 105);
+      p.vx = sideSign * 0.32;
+      p.vRotZ = sideSign * 1.6;
+      p.vRotX = -1.8;
+      p.vRotY = sideSign * 2.4;
+    }, index * 135);
 
     return () => clearTimeout(timer);
-  }, [entranceTrigger, index]);
+  }, [entranceTrigger, index, startDropY]);
 
   const metalSideColor = info.isWinner
     ? isDarkTheme
@@ -332,13 +336,22 @@ const Medal3DItem = ({
     const dt = Math.min(delta, 0.04);
     const p = phys.current;
 
+    // Hold unreleased medals cleanly hidden above the top edge until their stagger turn
+    if (!releasedRef.current) {
+      if (medalGroupRef.current) medalGroupRef.current.visible = false;
+      if (ribbonGroupRef.current) ribbonGroupRef.current.visible = false;
+      return;
+    }
+    if (medalGroupRef.current) medalGroupRef.current.visible = true;
+    if (ribbonGroupRef.current) ribbonGroupRef.current.visible = true;
+
     // Vertical lift-and-drop physics:
-    // Above rest (yOffset > 0): medal is lifted, ribbon goes slack, pure gravity pulls it down!
+    // Above rest (yOffset > 0): medal is lifted/dropping, pure gravity pulls it down!
     // Below rest (yOffset <= 0): taut ribbon catches the heavy medal with a strong elastic snap!
     if (p.yOffset > 0.0005) {
       // Gravity pulling dropped medal down
-      p.vy += -16.5 * dt;
-      p.vy *= Math.pow(0.72, dt);
+      p.vy += -17.5 * dt;
+      p.vy *= Math.pow(0.76, dt);
     } else {
       // Taut ribbon elastic rebound when catching the falling medal
       const springForce = -p.yOffset * 185;
@@ -346,10 +359,10 @@ const Medal3DItem = ({
       p.vy += (springForce + dampForce) * dt;
     }
     p.yOffset += p.vy * dt;
-    // Hard ceiling so spamming hover can never launch the medal off-screen
-    if (p.yOffset > 0.34) {
+    // Hard ceiling ONLY on upward bounce so hover-spam never launches off-screen, while allowing high drop-in falls
+    if (p.vy > 0 && p.yOffset > 0.34) {
       p.yOffset = 0.34;
-      if (p.vy > 0) p.vy = 0;
+      p.vy = 0;
     }
 
     // Horizontal & 3D rotational recoil from the catch jolt

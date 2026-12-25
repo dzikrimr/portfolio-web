@@ -104,19 +104,39 @@ export const ExperienceAchievementsSection = ({
   }, [expEntered]);
 
   useEffect(() => {
+    if (medalsNearViewport) return;
+
+    // Pre-warm WebGL medals right after the 1.9s intro card flip finishes (0ms wait on scroll, zero intro lag!)
+    const warmTimer = setTimeout(() => {
+      if (typeof window !== 'undefined' && 'requestIdleCallback' in window) {
+        (window as Window & { requestIdleCallback: (cb: () => void, opts?: { timeout: number }) => void }).requestIdleCallback(
+          () => setMedalsNearViewport(true),
+          { timeout: 600 }
+        );
+      } else {
+        setMedalsNearViewport(true);
+      }
+    }, 2100);
+
     const el = achievementsColRef.current;
-    if (!el || medalsNearViewport) return;
-    const nearObserver = new IntersectionObserver(
-      (entries) => {
-        if (entries[0]?.isIntersecting) {
-          setMedalsNearViewport(true);
-          nearObserver.disconnect();
-        }
-      },
-      { rootMargin: '650px 0px' }
-    );
-    nearObserver.observe(el);
-    return () => nearObserver.disconnect();
+    const nearObserver = el
+      ? new IntersectionObserver(
+          (entries) => {
+            if (entries[0]?.isIntersecting) {
+              setMedalsNearViewport(true);
+              nearObserver?.disconnect();
+            }
+          },
+          { rootMargin: '1600px 0px' }
+        )
+      : null;
+
+    if (el && nearObserver) nearObserver.observe(el);
+
+    return () => {
+      clearTimeout(warmTimer);
+      nearObserver?.disconnect();
+    };
   }, [medalsNearViewport]);
 
   useEffect(() => {
