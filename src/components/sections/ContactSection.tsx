@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from 'react';
-import { motion } from 'motion/react';
+import { AnimatePresence, motion } from 'motion/react';
 import gsap from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import { Github, Linkedin, Mail, Send, User, Check, CheckCheck, RotateCcw } from 'lucide-react';
@@ -39,7 +39,13 @@ export const ContactSection = ({ settings }: ContactSectionProps) => {
   const [step, setStep] = useState<ChatStep>('name');
   const [isTyping, setIsTyping] = useState<boolean>(false);
   const [screenAwake, setScreenAwake] = useState<boolean>(false);
+  const [powerHintDismissed, setPowerHintDismissed] = useState<boolean>(false);
   const [inputValue, setInputValue] = useState('');
+
+  const handlePowerToggle = () => {
+    setPowerHintDismissed(true);
+    setScreenAwake((prev) => !prev);
+  };
   const [formData, setFormData] = useState({ name: '', email: '', message: '' });
   const [messages, setMessages] = useState<ChatMessage[]>([
     {
@@ -250,11 +256,46 @@ export const ContactSection = ({ settings }: ContactSectionProps) => {
           {/* Desktop Landscape Top Hardware Button (1 button — Power) */}
           <button
             type="button"
-            onClick={() => setScreenAwake((prev) => !prev)}
+            onClick={handlePowerToggle}
             title="Power button"
             aria-label="Toggle iPhone screen power"
             className="hidden lg:block absolute -top-[7px] left-[28%] w-[88px] h-[7px] rounded-t-full bg-[#242429] dark:bg-[#2F2F37] hover:bg-[#3A3A44] active:translate-y-[2px] transition-all cursor-pointer"
           />
+
+          {/* Subtle Desktop Power Button Hint (auto-hides once clicked, resets on refresh) */}
+          <AnimatePresence>
+            {screenAwake && !powerHintDismissed && (
+              <motion.div
+                key="desktop-power-hint"
+                aria-hidden="true"
+                initial={{ opacity: 0, y: -4 }}
+                animate={{ opacity: 1, y: 0 }}
+                exit={{ opacity: 0, y: -4 }}
+                transition={{ duration: 0.35, delay: 0.45 }}
+                className="hidden lg:flex pointer-events-none absolute -top-[48px] left-[28%] w-[88px] flex-col items-center gap-0.5 text-[var(--ink-muted)]"
+              >
+                <span className="text-[11px] tracking-[0.04em] whitespace-nowrap">
+                  Power
+                </span>
+                <motion.svg
+                  width="14"
+                  height="16"
+                  viewBox="0 0 14 16"
+                  fill="none"
+                  animate={{ y: [0, 3, 0] }}
+                  transition={{ duration: 2.1, repeat: Infinity, ease: 'easeInOut' }}
+                >
+                  <path
+                    d="M7 1V13M7 13L3.5 9.5M7 13L10.5 9.5"
+                    stroke="currentColor"
+                    strokeWidth="1.25"
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                  />
+                </motion.svg>
+              </motion.div>
+            )}
+          </AnimatePresence>
 
           {/* Desktop Landscape Bottom Hardware Buttons (3 buttons — Action, Vol+, Vol-) */}
           <div
@@ -266,14 +307,49 @@ export const ContactSection = ({ settings }: ContactSectionProps) => {
             <span className="w-[66px] h-[7px] rounded-b-full bg-[#242429] dark:bg-[#2F2F37]" />
           </div>
 
-          {/* Mobile Portrait Right Hardware Button (1 button — Power, clickable!) */}
+          {/* Mobile Portrait Right Hardware Button (1 button — Power, clickable with generous tap target!) */}
           <button
             type="button"
-            onClick={() => setScreenAwake((prev) => !prev)}
+            onClick={handlePowerToggle}
             title="Power button"
             aria-label="Toggle iPhone screen power"
-            className="lg:hidden block absolute right-0 top-[24%] w-[6px] h-[72px] rounded-r-full bg-[#242429] dark:bg-[#2F2F37] active:scale-x-75 transition-transform cursor-pointer"
-          />
+            className="lg:hidden flex items-center justify-end absolute -right-2 top-[24%] w-[20px] h-[72px] pr-2 active:scale-x-75 transition-transform cursor-pointer z-30"
+          >
+            <span className="block w-[6px] h-full rounded-r-full bg-[#242429] dark:bg-[#2F2F37]" />
+          </button>
+
+          {/* Subtle Mobile Power Button Hint (points right toward hardware button, hides once tapped) */}
+          <AnimatePresence>
+            {screenAwake && !powerHintDismissed && (
+              <motion.div
+                key="mobile-power-hint"
+                aria-hidden="true"
+                initial={{ opacity: 0, x: -4 }}
+                animate={{ opacity: 1, x: 0 }}
+                exit={{ opacity: 0, x: -4 }}
+                transition={{ duration: 0.35, delay: 0.45 }}
+                className="lg:hidden pointer-events-none absolute right-[20px] top-[calc(24%+24px)] z-30 flex items-center gap-1 px-2 py-0.5 rounded-full bg-[var(--surface-canvas)]/90 border border-[var(--border-subtle)] text-[var(--ink-muted)] shadow-xs"
+              >
+                <span className="text-[10px] tracking-[0.03em] leading-none">Power</span>
+                <motion.svg
+                  width="12"
+                  height="10"
+                  viewBox="0 0 12 10"
+                  fill="none"
+                  animate={{ x: [0, 2.5, 0] }}
+                  transition={{ duration: 2.1, repeat: Infinity, ease: 'easeInOut' }}
+                >
+                  <path
+                    d="M1 5H10M10 5L6.8 2M10 5L6.8 8"
+                    stroke="currentColor"
+                    strokeWidth="1.2"
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                  />
+                </motion.svg>
+              </motion.div>
+            )}
+          </AnimatePresence>
 
           {/* Mobile Portrait Left Hardware Buttons (3 buttons — Action, Vol+, Vol-) */}
           <div
