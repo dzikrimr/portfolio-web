@@ -1,6 +1,7 @@
 "use client";
 
 import type { TechStack } from '@/db/schema';
+import { sanitizeSvg } from '@/lib/sanitize-svg';
 
 interface TechStackSectionProps {
   technologies: TechStack[];
@@ -54,7 +55,7 @@ const TechPill = ({ tech }: { tech: TechStack }) => (
   <div className="shrink-0 inline-flex items-center gap-4 px-8 sm:px-9 py-4 sm:py-5 rounded-full bg-[#F4F4F0] text-[#0A0A0B] border border-white/20 shadow-[0_8px_24px_rgba(0,0,0,0.22)] hover:bg-white transition-colors duration-200">
     <span
       className="w-7 h-7 sm:w-8 sm:h-8 flex items-center justify-center text-[#0A0A0B] [&_svg]:w-7 [&_svg]:h-7 sm:[&_svg]:w-8 sm:[&_svg]:h-8"
-      dangerouslySetInnerHTML={{ __html: tech.logoSvg }}
+      dangerouslySetInnerHTML={{ __html: sanitizeSvg(tech.logoSvg) }}
     />
     <span className="text-[18px] sm:text-[21px] font-medium tracking-tight whitespace-nowrap">
       {tech.name}
