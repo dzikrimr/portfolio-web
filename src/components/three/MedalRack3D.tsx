@@ -617,7 +617,7 @@ export const MedalRack3D = ({
   onlyIndex = null,
   hideIndex = null,
   active = true,
-  entranceTrigger = false,
+  entranceTrigger,
   onHover,
   onSelect,
 }: MedalRack3DProps) => {
