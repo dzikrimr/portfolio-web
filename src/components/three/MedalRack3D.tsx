@@ -181,7 +181,7 @@ const Medal3DItem = ({
   total,
   isDarkTheme,
   spotlightIndex,
-  entranceTrigger = false,
+  entranceTrigger,
   visible = true,
   onHover,
   onSelect,
