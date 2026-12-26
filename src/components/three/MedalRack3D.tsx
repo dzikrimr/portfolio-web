@@ -612,6 +612,15 @@ interface MedalRack3DProps {
   onSelect: (idx: number) => void;
 }
 
+function CanvasWaker({ active, watchKey }: { active: boolean; watchKey: number | null }) {
+  const { invalidate, setFrameloop } = useThree();
+  useEffect(() => {
+    setFrameloop(active ? 'always' : 'demand');
+    invalidate();
+  }, [active, watchKey, invalidate, setFrameloop]);
+  return null;
+}
+
 export const MedalRack3D = ({
   achievements,
   onlyIndex = null,
@@ -645,6 +654,7 @@ export const MedalRack3D = ({
         camera={{ position: [0, -0.05, 7.6], fov: 36 }}
         gl={{ alpha: true, antialias: true, powerPreference: 'high-performance' }}
       >
+        <CanvasWaker active={active} watchKey={onlyIndex} />
         <ambientLight intensity={isDark ? 1.05 : 1.15} />
         <directionalLight position={[4, 6, 7]} intensity={2.2} color="#ffffff" />
         <directionalLight position={[-5, -2, 5]} intensity={1.1} color="#e8e8ec" />
